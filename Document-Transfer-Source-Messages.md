@@ -29,34 +29,34 @@ This method contains logic to process the IDs into the queue:
 @DocumentActionInfo(label="SDK: Create Vault to Vault Document Copy")
 public class vSDKDocCopyDocumentAction implements DocumentAction {
 	
-    public void execute(DocumentActionContext documentActionContext) {
+  public void execute(DocumentActionContext documentActionContext) {
 
-    	DocumentService documentService = ServiceLocator.locate((DocumentService.class));
-    	LogService logService = ServiceLocator.locate(LogService.class);
+    DocumentService documentService = ServiceLocator.locate((DocumentService.class));
+    LogService logService = ServiceLocator.locate(LogService.class);
     	
-		List vaultIds = VaultCollections.newList();
-		String event = "Send Doc for Copy";
-		String integrationName = "Doc Copies";
-		String targetIntegrationPointAPIName = "receive_copy_document__c";
-		String queueName = "vsdk_doc_copy_out_queue__c";
-		String object = "documents";
+    List vaultIds = VaultCollections.newList();
+    String event = "Send Doc for Copy";
+    String integrationName = "Doc Copies";
+    String targetIntegrationPointAPIName = "receive_copy_document__c";
+    String queueName = "vsdk_doc_copy_out_queue__c";
+    String object = "documents";
 
-		if (vSDKSparkHelper.isIntegrationActive(integrationName)) {
-			logService.info("Integration '" + integrationName + "' is active.");
+    if (vSDKSparkHelper.isIntegrationActive(integrationName)) {
+      logService.info("Integration '" + integrationName + "' is active.");
 
-			for (DocumentVersion documentVersion : documentActionContext.getDocumentVersions()) {
+      for (DocumentVersion documentVersion : documentActionContext.getDocumentVersions()) {
 
-				if (vaultIds.size() < 500) {
-					vaultIds.add(documentVersion.getValue("global_id__sys", ValueType.STRING));
-				} else {
-					vSDKSparkHelper.moveMessagesToQueue(queueName,
-							object,
-							targetIntegrationPointAPIName,
-							event,
-							vaultIds);
-					vaultIds.clear();
-				}
-			}
+        if (vaultIds.size() < 500) {
+          vaultIds.add(documentVersion.getValue("global_id__sys", ValueType.STRING));
+        } else {
+          vSDKSparkHelper.moveMessagesToQueue(queueName,
+                                              object,
+                                              targetIntegrationPointAPIName,
+                                              event,
+                                              vaultIds);
+          vaultIds.clear();
+        }
+      }
 
 			if (vaultIds.size() > 0) {
 				vSDKSparkHelper.moveMessagesToQueue(queueName,
@@ -84,7 +84,11 @@ The below code shows how to initialize a `Message` and `QueueService` object aga
 
 ```java 
     // Move to the Spark Queue AFTER the record has successfully been inserted.
-    public static void moveMessagesToQueue(String queueName, String objectName, String targetIntegrationPointAPIName, String recordEvent, List vaultIds) {
+    public static void moveMessagesToQueue(String queueName, 
+                                           String objectName, 
+                                           String targetIntegrationPointAPIName, 
+                                           String recordEvent, 
+                                           List vaultIds) {
 
         QueueService queueService = ServiceLocator.locate(QueueService.class);
         LogService logService = ServiceLocator.locate(LogService.class);
