@@ -12,18 +12,18 @@ Details of how to create the Spark Messages in the *source* vault are covered in
 
 ## Code Logic
 
-Once the [vSDKDocCopyDocumentAction](../blob/release/javasdk/src/main/java/com/veeva/vault/custom/actions/vSDKDocCopyDocumentAction.java) action adds a `Message` to the outbound queue, Spark sends the `Message` to the target vault's inbound queue where it is processed by a `MessageProcessor` Vault Java SDK class. 
+Once the [vSDKDocCopyDocumentAction](https://github.com/veeva/vsdk-spark-doc-copy-sample/blob/master/javasdk/src/main/java/com/veeva/vault/custom/actions/vSDKDocCopyDocumentAction.java) action adds a `Message` to the outbound queue, Spark sends the `Message` to the target vault's inbound queue where it is processed by a `MessageProcessor` Vault Java SDK class. 
 
 The `MessageProcessor` then processes the messages by retrieving the Document details, making an `HttpService` callouts to the source vault to query for more information and then creating a document in the target vault.
 
-In this example, [vSDKDocCopyMessageProcessor](../blob/release/javasdk/src/main/java/com/veeva/vault/custom/processors/vSDKDocCopyMessageProcessor.java) contains the `processCopyDocuments` method to process the inbound queue messages.
+In this example, [vSDKDocCopyMessageProcessor](https://github.com/veeva/vsdk-spark-doc-copy-sample/blob/master/javasdk/src/main/java/com/veeva/vault/custom/processors/vSDKDocCopyMessageProcessor.java) contains the `processCopyDocuments` method to process the inbound queue messages.
 
 ### Key Concepts - Target Vault
 
 * There are 3 classes, the processor class and two User Defined Classes (UDC):
-   * The [vSDKDocCopyMessageProcessor](../blob/release/javasdk/src/main/java/com/veeva/vault/custom/processors/vSDKDocCopyMessageProcessor.java) - processes `Message` records received in the inbound queue - `vsdk_doc_copy_in_queue__c`.
-   * The [vSDKSparkHelper](../blob/release/javasdk/src/main/java/com/veeva/vault/custom/udc/vSDKSparkHelper.java) provides helper methods to process objects from the Integration Transaction object on the Source Vault.
-   * The [vSDKDocCopy](../blob/release/javasdk/src/main/java/com/veeva/vault/custom/udc/vSDKDocCopy.java) process the document transfer.
+   * The [vSDKDocCopyMessageProcessor](https://github.com/veeva/vsdk-spark-doc-copy-sample/blob/master/javasdk/src/main/java/com/veeva/vault/custom/processors/vSDKDocCopyMessageProcessor.java) - processes `Message` records received in the inbound queue - `vsdk_doc_copy_in_queue__c`.
+   * The [vSDKSparkHelper](https://github.com/veeva/vsdk-spark-doc-copy-sample/blob/master/javasdk/src/main/java/com/veeva/vault/custom/udc/vSDKSparkHelper.java) provides helper methods to process objects from the Integration Transaction object on the Source Vault.
+   * The [vSDKDocCopy](https://github.com/veeva/vsdk-spark-doc-copy-sample/blob/master/javasdk/src/main/java/com/veeva/vault/custom/udc/vSDKDocCopy.java) process the document transfer.
 * As a `Message` comes in, if an existing _Document_ exists in the target vault it will be updated, otherwise a new record will be created.
    * Run a `QueryService` query to check for unprocessed records in the Integration Transaction object on the Source Vault.
    * Use the `DocumentService` to get and copy the document(s) from the 
@@ -517,7 +517,7 @@ When processing an existing document, if there is a new version that doesn't alr
 
 After each new version is created it should be added to an array, and they should all be created together using the `documentService.migrateDocumentVersions(newVersions)` method.
 
-> Note: If the [vSDKDocCopyDocumentAction](../blob/release/javasdk/src/main/java/com/veeva/vault/custom/actions/vSDKDocCopyDocumentAction.java) action is rerun in the source Vault after creating a new document version and subsequently approving it, this code will copy these new version to the target Vault. It doesn't however edit any of the previously copied version where the metadata might have changed. For example the previous **steady state** version of the document will have changed from **approved** to **superceded**. If this is required if will be necessary to delete and re-add the previous versions.
+> Note: If the [vSDKDocCopyDocumentAction](https://github.com/veeva/vsdk-spark-doc-copy-sample/blob/master/javasdk/src/main/java/com/veeva/vault/custom/actions/vSDKDocCopyDocumentAction.java) action is rerun in the source Vault after creating a new document version and subsequently approving it, this code will copy these new version to the target Vault. It doesn't however edit any of the previously copied version where the metadata might have changed. For example the previous **steady state** version of the document will have changed from **approved** to **superceded**. If this is required if will be necessary to delete and re-add the previous versions.
 
 
 ```java
