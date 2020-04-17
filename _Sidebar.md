@@ -1,6 +1,6 @@
 ## [Home](../wiki/Home)
 * [Introduction](../wiki/Home/#introduction)
-* [Business Use Cases](../wiki/Home/#business-use-cases)
+* [Business Use Cases](../wiki/Home/#business-use-case)
 * [Setup](../wiki/Home/#setup)
     * [Create Connections](../wiki/Home/#create-connections)
     * [Import Vault Packages](../wiki/Home/#import-vault-packages)
