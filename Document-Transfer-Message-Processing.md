@@ -311,19 +311,19 @@ We establish a successful and failed list to house the successfully copied or fa
 The query is built against the `document` object on the source vault.  It grabs the relevant document fields that need to be copied to the target system.  It also uses the `ALLVERSIONS` operator in the `FROM` clause when versions of the document are to be included.  It appends in an `IN` statement each of the document IDs established in from the `Integration Transaction` source vault query.
 
 ```java
-   ...
-        String queryObject = "documents";
+  ...
+  String queryObject = "documents";
 
-        StringBuilder query = new StringBuilder();
-        query.append("SELECT id, global_id__sys, global_version_id__sys, latest_version__v,");
-        query.append(" version_id, lifecycle__v, status__v, type__v, name__v ");
-        if (includeVersions) {
-            query.append("FROM ALLVERSIONS ").append(queryObject).append(" ");
-        } else {
-            query.append("FROM ").append(queryObject).append(" ");
-        }
-        query.append("WHERE global_id__sys CONTAINS ('" + String.join("','", docGlobalIds) + "')");
-   ...
+  StringBuilder query = new StringBuilder();
+  query.append("SELECT id, global_id__sys, global_version_id__sys, latest_version__v,");
+  query.append(" version_id, lifecycle__v, status__v, type__v, name__v ");
+  if (includeVersions) {
+    query.append("FROM ALLVERSIONS ").append(queryObject).append(" ");
+  } else {
+    query.append("FROM ").append(queryObject).append(" ");
+  }
+    query.append("WHERE global_id__sys CONTAINS ('" + String.join("','", docGlobalIds) + "')");
+  ...
 ```
 
 ##### Setting up the HTTP callout
@@ -331,62 +331,62 @@ The query is built against the `document` object on the source vault.  It grabs 
 Once the query is established the HTTP callout is defined to send the query to the `\query` API endpoint.  The query results are written to local variables and the version information is split into 2 local variables housing the major and minor versions of the document.  Those split values are later used when creating the document on the target vault.
 
 ```java
-   ...
-        //This is a vault to vault Http Request to the source connection
-        HttpService httpService = ServiceLocator.locate(HttpService.class);
-        HttpRequest request = httpService.newHttpRequest(connectionName);
+  ...
+  //This is a vault to vault Http Request to the source connection
+  HttpService httpService = ServiceLocator.locate(HttpService.class);
+  HttpRequest request = httpService.newHttpRequest(connectionName);
 
-        //The configured connection provides the full DNS name.
-        //For the path, you only need to append the API endpoint after the DNS.
-        //The query endpoint takes a POST where the BODY is the query itself.
-        request.setMethod(HttpMethod.POST);
-        request.appendPath("/api/v19.3/query");
-        request.setHeader("Content-Type", "application/x-www-form-urlencoded");
-        request.setBodyParam("q", query.toString());
+  //The configured connection provides the full DNS name.
+  //For the path, you only need to append the API endpoint after the DNS.
+  //The query endpoint takes a POST where the BODY is the query itself.
+  request.setMethod(HttpMethod.POST);
+  request.appendPath("/api/v19.3/query");
+  request.setHeader("Content-Type", "application/x-www-form-urlencoded");
+  request.setBodyParam("q", query.toString());
 
-        //Send the request the source vault via a callback. The response received back should be a JSON response.
-        //First, the response is parsed into a `JsonData` object
-        //From the response, the `getJsonObject()` will get the response as a parseable `JsonObject`
-        //    * Here the `getValue` method can be used to retrieve `responseStatus`, `responseDetails`, and `data`
-        //The `data` element is an array of JSON data. This is parsed into a `JsonArray` object.
-        //    * Each queried record is returned as an element of the array and must be parsed into a `JsonObject`.
-        //    * Individual fields can then be retrieved from each `JsonObject` that is in the `JsonArray`.
-        httpService.send(request, HttpResponseBodyValueType.JSONDATA)
-            .onSuccess(httpResponse -> {
-                JsonData response = httpResponse.getResponseBody();
+  //Send the request the source vault via a callback. The response received back should be a JSON response.
+  //First, the response is parsed into a `JsonData` object
+  //From the response, the `getJsonObject()` will get the response as a parseable `JsonObject`
+  //    * Here the `getValue` method can be used to retrieve `responseStatus`, `responseDetails`, and `data`
+  //The `data` element is an array of JSON data. This is parsed into a `JsonArray` object.
+  //    * Each queried record is returned as an element of the array and must be parsed into a `JsonObject`.
+  //    * Individual fields can then be retrieved from each `JsonObject` that is in the `JsonArray`.
+  httpService.send(request, HttpResponseBodyValueType.JSONDATA)
+    .onSuccess(httpResponse -> {
+      JsonData response = httpResponse.getResponseBody();
 
-                String responseStatus = response.getJsonObject().getValue("responseStatus", JsonValueType.STRING);
+      String responseStatus = response.getJsonObject().getValue("responseStatus", JsonValueType.STRING);
 
-                if (responseStatus.equals("SUCCESS")) {
+      if (responseStatus.equals("SUCCESS")) {
 
-                    JsonArray data = response.getJsonObject().getValue("data", JsonValueType.ARRAY);
-                    logService.info("HTTP Query Request: SUCCESS");
+        JsonArray data = response.getJsonObject().getValue("data", JsonValueType.ARRAY);
+        logService.info("HTTP Query Request: SUCCESS");
 
-                    String latestGlobalId = "";
-                    List<DocumentVersion> newVersions = VaultCollections.newList();
-                    String latestNewDocId = "";
+        String latestGlobalId = "";
+        List<DocumentVersion> newVersions = VaultCollections.newList();
+        String latestNewDocId = "";
 
-                    //Retrieve each record returned from the VQL query, which corresponds to a document.
-                    //Each element of the returned `data` JsonArray is a record with it's queried fields.
-                    for (int i = 0; i < data.getSize(); i++) {
-                        JsonObject queryRecord = data.getValue(i, JsonValueType.OBJECT);
+        //Retrieve each record returned from the VQL query, which corresponds to a document.
+        //Each element of the returned `data` JsonArray is a record with it's queried fields.
+        for (int i = 0; i < data.getSize(); i++) {
+          JsonObject queryRecord = data.getValue(i, JsonValueType.OBJECT);
 
-                        String globalId = queryRecord.getValue("global_id__sys", JsonValueType.STRING);
-                        String globalVersionId = queryRecord.getValue("global_version_id__sys", JsonValueType.STRING);
-                        Boolean latestVersion = queryRecord.getValue("latest_version__v", JsonValueType.BOOLEAN);
-                        BigDecimal id = queryRecord.getValue("id", JsonValueType.NUMBER);
+          String globalId = queryRecord.getValue("global_id__sys", JsonValueType.STRING);
+          String globalVersionId = queryRecord.getValue("global_version_id__sys", JsonValueType.STRING);
+          Boolean latestVersion = queryRecord.getValue("latest_version__v", JsonValueType.BOOLEAN);
+          BigDecimal id = queryRecord.getValue("id", JsonValueType.NUMBER);
 
-                        // Retrieve the desired document metadata fields from the VQL query data
-                        String versionId = queryRecord.getValue("version_id", JsonValueType.STRING);
-                        String docName = queryRecord.getValue("name__v", JsonValueType.STRING);
-                        String type = queryRecord.getValue("type__v", JsonValueType.STRING);
-                        String lifecycle = queryRecord.getValue("lifecycle__v", JsonValueType.STRING);
-                        String status = queryRecord.getValue("status__v", JsonValueType.STRING);
-                        // Workout the major and minor versions to match the source
-                        String[] parts = StringUtils.split(versionId, "_");
-                        BigDecimal majorVersion = BigDecimal.valueOf(Integer.valueOf(parts[1]));
-                        BigDecimal minorVersion = BigDecimal.valueOf(Integer.valueOf(parts[2]));
-   ...
+          // Retrieve the desired document metadata fields from the VQL query data
+          String versionId = queryRecord.getValue("version_id", JsonValueType.STRING);
+          String docName = queryRecord.getValue("name__v", JsonValueType.STRING);
+          String type = queryRecord.getValue("type__v", JsonValueType.STRING);
+          String lifecycle = queryRecord.getValue("lifecycle__v", JsonValueType.STRING);
+          String status = queryRecord.getValue("status__v", JsonValueType.STRING);
+          // Workout the major and minor versions to match the source
+          String[] parts = StringUtils.split(versionId, "_");
+          BigDecimal majorVersion = BigDecimal.valueOf(Integer.valueOf(parts[1]));
+          BigDecimal minorVersion = BigDecimal.valueOf(Integer.valueOf(parts[2]));
+  ...
 ```
 
 ###### Processing new vs. additional document versions
@@ -415,98 +415,96 @@ Lastly, any attachments to the document are created using the `DocumentService.c
 > Note: If multiple versions of attachments are needed, the new attachment version should also be passed to `DocumentService.createAttachments()` for each required version.
 
 ```java
-   ...
-                        // Create a new document if different from the previous version
-                        if (!globalId.equals(latestGlobalId)) {
+ ...
+ // Create a new document if different from the previous version
+ if (!globalId.equals(latestGlobalId)) {
 
-                            String newDocId = getDocumentIdForVersion(globalVersionId);
+   String newDocId = getDocumentIdForVersion(globalVersionId);
 
-                            // Create the doc if it doesn't already exist in the target vault
-                            if (!docVersionExists(globalVersionId)) {
+   // Create the doc if it doesn't already exist in the target vault
+   if (!docVersionExists(globalVersionId)) {
 
-                                // Create a new document in the target, setting the metadata to match the
-                                // values from the source
-                                DocumentVersion documentVersion = documentService.newDocument();
-                                documentVersion.setValue("name__v", docName);
-                                documentVersion.setValue("type__v", VaultCollections.asList(type));
-                                documentVersion.setValue("lifecycle__v", VaultCollections.asList(lifecycle));
-                                documentVersion.setValue("status__v", VaultCollections.asList(status));
-                                documentVersion.setValue("link__sys", globalId);
-                                documentVersion.setValue("version_link__sys", globalVersionId);
-                                documentVersion.setValue("major_version_number__v", majorVersion);
-                                documentVersion.setValue("minor_version_number__v", minorVersion);
+     // Create a new document in the target, setting the metadata to match the
+     // values from the source
+     DocumentVersion documentVersion = documentService.newDocument();
+     documentVersion.setValue("name__v", docName);
+     documentVersion.setValue("type__v", VaultCollections.asList(type));
+     documentVersion.setValue("lifecycle__v", VaultCollections.asList(lifecycle));
+     documentVersion.setValue("status__v", VaultCollections.asList(status));
+     documentVersion.setValue("link__sys", globalId);
+     documentVersion.setValue("version_link__sys", globalVersionId);
+     documentVersion.setValue("major_version_number__v", majorVersion);
+     documentVersion.setValue("minor_version_number__v", minorVersion);
 
-                                // Copy the source file reference
-                                DocumentSourceFileReference documentSourceFileReference =
-                                        documentService.newDocumentSourceFileReference(connectionContext, versionId);
-                                documentVersion.setSourceFile(documentSourceFileReference);
+     // Copy the source file reference
+     DocumentSourceFileReference documentSourceFileReference =
+         documentService.newDocumentSourceFileReference(connectionContext, versionId);
+     documentVersion.setSourceFile(documentSourceFileReference);
 
-                                // Suppress the rendition so it can be copied in from the source vault,
-                                // rather than being regenerated
-                                if (includeViewableRendition) {
-                                    documentVersion.suppressRendition();
-                                }
+     // Suppress the rendition so it can be copied in from the source vault,
+     // rather than being regenerated
+     if (includeViewableRendition) {
+       documentVersion.suppressRendition();
+     }
 
-                                // Save the newly created document copy in the target vault
-                                SaveDocumentVersionsResponse documents =
-                                        documentService.createDocuments(VaultCollections.asList(documentVersion));
-                                List<PositionalDocumentVersionId> docversion = documents.getSuccesses();
-                                newDocId = docversion.get(0).getDocumentVersionId();
-                                docversion.stream().forEach(newdoc ->
-                                        logService.info("Document  Created is : " + newdoc.getDocumentVersionId()));
+     // Save the newly created document copy in the target vault
+     SaveDocumentVersionsResponse documents =
+       documentService.createDocuments(VaultCollections.asList(documentVersion));
+     List<PositionalDocumentVersionId> docversion = documents.getSuccesses();
+     newDocId = docversion.get(0).getDocumentVersionId();
+     docversion.stream().forEach(newdoc ->
+       logService.info("Document  Created is : " + newdoc.getDocumentVersionId()));
 
-                                // Create viewable rendition (if required)
-                                //
-                                // Note: similar logic can be used for other rendition types if so desired
-                                if (includeViewableRendition) {
-                                    DocumentRenditionFileReference documentRenditionFileReference =
-                                            documentService.newDocumentRenditionFileReference(connectionContext,
-                                                    versionId,
-                                                    "viewable_rendition__v");
-                                    DocumentRendition viewableRendition =
-                                            documentService.newDocumentRendition(documentRenditionFileReference,
-                                                    newDocId,
-                                                    "viewable_rendition__v");
+       // Create viewable rendition (if required)
+       //
+       // Note: similar logic can be used for other rendition types if so desired
+       if (includeViewableRendition) {
+         DocumentRenditionFileReference documentRenditionFileReference =
+             documentService.newDocumentRenditionFileReference(connectionContext,
+                                                               versionId,
+                                                               "viewable_rendition__v");
+         DocumentRendition viewableRendition =
+             documentService.newDocumentRendition(documentRenditionFileReference,
+                                                  newDocId,
+                                                  "viewable_rendition__v");
 
-                                    // Add the rendition
-                                    SaveDocumentVersionsResponse docRendition =
-                                            documentService.createRenditions(VaultCollections.asList(viewableRendition));
+         // Add the rendition
+         SaveDocumentVersionsResponse docRendition =
+             documentService.createRenditions(VaultCollections.asList(viewableRendition));
+         //Logging
+         List<PositionalDocumentVersionId> docRenditionsList = docRendition.getSuccesses();
+         docRenditionsList.stream().forEach(renditionId ->
+           logService.info("Document Rendition created is : "
+                           + renditionId.getDocumentVersionId()));
+       }
+     }
 
-                                    //Logging
-                                    List<PositionalDocumentVersionId> docRenditionsList = docRendition.getSuccesses();
-                                    docRenditionsList.stream().forEach(renditionId ->
-                                            logService.info("Document Rendition created is : "
-                                                    + renditionId.getDocumentVersionId()));
-                                }
-                            }
+     //Get new doc id, for subsequent versions
+     String[] parts2 = StringUtils.split(newDocId, "_");
+     latestNewDocId = parts2[0];
 
-                            //Get new doc id, for subsequent versions
-                            String[] parts2 = StringUtils.split(newDocId, "_");
-                            latestNewDocId = parts2[0];
+     // Create document attachments if required
+     if (includeAttachments) {
+       List<String> docAttachmentIds = getAttachmentIds(connectionName,id.toString());
+       List<DocumentAttachment> documentAttachments = VaultCollections.newList();
 
-                            // Create document attachments if required
-                            if (includeAttachments) {
-                                List<String> docAttachmentIds = getAttachmentIds(connectionName,id.toString());
-                                List<DocumentAttachment> documentAttachments = VaultCollections.newList();
+       for (String docAttachmentId : docAttachmentIds) {
+         DocumentAttachmentFileReference documentAttachmentFileReference =
+           documentService.newDocumentAttachmentFileReference(connectionContext,
+                                                              docAttachmentId);
+         DocumentAttachment documentAttachment =
+           documentService.newDocumentAttachment(documentAttachmentFileReference,
+                                                latestNewDocId);
+           documentAttachments.add(documentAttachment);
+           documentService.createAttachments(VaultCollections.asList(documentAttachment));
 
-                                for (String docAttachmentId : docAttachmentIds) {
-                                    DocumentAttachmentFileReference documentAttachmentFileReference =
-                                            documentService.newDocumentAttachmentFileReference(connectionContext,
-                                                    docAttachmentId);
-                                    DocumentAttachment documentAttachment =
-                                            documentService.newDocumentAttachment(documentAttachmentFileReference,
-                                                    latestNewDocId);
-                                    documentAttachments.add(documentAttachment);
-                                    documentService.createAttachments(VaultCollections.asList(documentAttachment));
+       }
+       // Document Attachments are only created where they don't already exist
+       documentService.createAttachments(documentAttachments);
+     }
 
-                                }
-                                // Document Attachments are only created where they don't already exist
-                                documentService.createAttachments(documentAttachments);
-                            }
-
-
-                            // Log the successfully updated records
-                            successfulIdList.add(globalId);
+     // Log the successfully updated records
+     successfulIdList.add(globalId);
 
    ...
 ```
@@ -521,61 +519,62 @@ After each new version is created it should be added to an array, and they shoul
 
 
 ```java
-   ...
+  ...
 
-                            // Otherwise create a new version
-                        } else {
+      // Otherwise create a new version
+      } else {
 
-                            // Create the doc if it doesn't already exist in the target vault
-                            if (!docVersionExists(globalVersionId)) {
+        // Create the doc if it doesn't already exist in the target vault
+        if (!docVersionExists(globalVersionId)) {
 
-                                logService.info("Target document id =" );
-                                logService.info("Document version to be created against docId " + latestNewDocId
-                                        + " with version_link__sys=" + globalVersionId);
+          logService.info("Target document id =" );
+          logService.info("Document version to be created against docId " + latestNewDocId
+                          + " with version_link__sys=" + globalVersionId);
 
-                                // Create a new document version in the target, setting the metadata to match the
-                                // values from the source
-                                DocumentSourceFileReference versionSourceFileReference =
-                                        documentService.newDocumentSourceFileReference(connectionContext, versionId);
-                                // Pass Doc Id to create the version from
-                                DocumentVersion newVersion = documentService.newVersion(latestNewDocId);
-                                newVersion.setValue("name__v", docName);
-                                newVersion.setValue("type__v", VaultCollections.asList(type));
-                                newVersion.setValue("lifecycle__v", VaultCollections.asList(lifecycle));
-                                newVersion.setValue("status__v", VaultCollections.asList(status));
-                                newVersion.setValue("link__sys", globalId);
-                                newVersion.setValue("version_link__sys", globalVersionId);
-                                newVersion.setValue("major_version_number__v", majorVersion);
-                                newVersion.setValue("minor_version_number__v", minorVersion);
+          // Create a new document version in the target, setting the metadata to match the
+          // values from the source
+          DocumentSourceFileReference versionSourceFileReference =
+              documentService.newDocumentSourceFileReference(connectionContext, versionId);
+          // Pass Doc Id to create the version from
+          DocumentVersion newVersion = documentService.newVersion(latestNewDocId);
+          newVersion.setValue("name__v", docName);
+          newVersion.setValue("type__v", VaultCollections.asList(type));
+          newVersion.setValue("lifecycle__v", VaultCollections.asList(lifecycle));
+          newVersion.setValue("status__v", VaultCollections.asList(status));
+          newVersion.setValue("link__sys", globalId);
+          newVersion.setValue("version_link__sys", globalVersionId);
+          newVersion.setValue("major_version_number__v", majorVersion);
+          newVersion.setValue("minor_version_number__v", minorVersion); 
 
-                                // Copy the version's source file reference
-                                newVersion.setSourceFile(versionSourceFileReference);
+          // Copy the version's source file reference
+          newVersion.setSourceFile(versionSourceFileReference);
 
-                                // Add the version to a list to be created once all versions form the document
-                                // have been processed
-                                newVersions.add(newVersion);
-                            }
+          // Add the version to a list to be created once all versions form the document
+          // have been processed
+          newVersions.add(newVersion);
+        }
 
-                            // If this is the final version for the document, migrate all the versions
-                            if (latestVersion) {
-                                documentService.migrateDocumentVersions(newVersions);
-                                latestNewDocId = "";
-                                newVersions.clear();
-                            }
-                        }
-                        latestGlobalId = globalId;
-                    }
+        // If this is the final version for the document, migrate all the versions
+        if (latestVersion) {
+          documentService.migrateDocumentVersions(newVersions);
+          latestNewDocId = "";
+          newVersions.clear();
+        }
+      }
+      latestGlobalId = globalId;
 
-                    // If the response is unsuccessful the transfer of the integration records
-                    // should be marked as having failed
-                } else {
-                    for (String docGlobalId : docGlobalIds) {
-                        failedIdList.add(docGlobalId);
-                    }
-                }
-                response = null;
-            })
-   ...
+    }
+
+    // If the response is unsuccessful the transfer of the integration records
+    // should be marked as having failed
+    } else {
+      for (String docGlobalId : docGlobalIds) {
+        failedIdList.add(docGlobalId);
+      }
+    }
+    response = null;
+  })
+  ...
 ```
 
 ##### Set status on source vault
@@ -590,120 +589,118 @@ The two lists mentioned earlier are use to house the documents processed success
 The `HttpService` is used to update the values on the source side.
 
 ```java
-   ...
-        // Update the source system to say whether the documents have been copied or not,
-        // by making a callback to the source vault and updating the integration transaction
-        // record associated with the source record.
-        vSDKSparkHelper.setIntTransProcessedStatuses(
-                successfulIdList,
-                connectionName,
-                queryObject,
-                integrationPointApiName,
-                true);
+  ...
+  // Update the source system to say whether the documents have been copied or not,
+  // by making a callback to the source vault and updating the integration transaction
+  // record associated with the source record.
+  vSDKSparkHelper.setIntTransProcessedStatuses(
+          successfulIdList,
+          connectionName,
+          queryObject,
+          integrationPointApiName,
+          true);
 
-        vSDKSparkHelper.setIntTransProcessedStatuses(
-                failedIdList,
-                connectionName,
-                queryObject,
-                integrationPointApiName,
-                false);
-   ...
+  vSDKSparkHelper.setIntTransProcessedStatuses(
+          failedIdList,
+          connectionName,
+          queryObject,
+          integrationPointApiName,
+          false);
+  ...
 ```
 
 ```java
-    //The recordsUpdate list parameter contains the affected source Ids.
-    //The source Ids are used to build a batch of vsdk_bike_store__c updates for the source system.
-    //The Update Record API takes JSON data as the body of the HttpRequest, so we can
-    //  build a Json request with the `JsonObjectBuilder` and `JsonArrayBuilder`
-    public static void setIntTransProcessedStatuses(List<String> recordsUpdateSourceRecordIds,
-                                                    String connectionName, // i.e. vsdk_connection_to_warranties
-                                                    String objectName, // i.e. vsdk_warranty__c
-                                                    String targetIntegrationPoint,
-                                                    Boolean processSuccess) { // i.e. receive_warranties__c
+  //The recordsUpdate list parameter contains the affected source Ids.
+  //The source Ids are used to build a batch of vsdk_bike_store__c updates for the source system.
+  //The Update Record API takes JSON data as the body of the HttpRequest, so we can
+  //build a Json request with the `JsonObjectBuilder` and `JsonArrayBuilder`
+  public static void setIntTransProcessedStatuses(List<String> recordsUpdateSourceRecordIds,
+                                                  String connectionName, // i.e. vsdk_connection_to_warranties
+                                                  String objectName, // i.e. vsdk_warranty__c
+                                                  String targetIntegrationPoint,
+                                                  Boolean processSuccess) { // i.e. receive_warranties__c
 
-        HttpService httpService = ServiceLocator.locate(HttpService.class);
-        LogService logService = ServiceLocator.locate(LogService.class);
+    HttpService httpService = ServiceLocator.locate(HttpService.class);
+    LogService logService = ServiceLocator.locate(LogService.class);
 
-        String processValue = "process_success__c";
-        if (!processSuccess) {
-            processValue = "process_failure__c";
-        }
+    String processValue = "process_success__c";
+    if (!processSuccess) {
+      processValue = "process_failure__c";
+    }
 
-        // Get a list of Integration Transaction Record Ids, associated with the given
-        // composite key which consists of source_record_id, source_object, target_integration_point
-        // and processed_status of pending
-        List<String> recordUpdateIds = getIntTransIds(connectionName,
+    // Get a list of Integration Transaction Record Ids, associated with the given
+    // composite key which consists of source_record_id, source_object, target_integration_point
+    // and processed_status of pending
+    List<String> recordUpdateIds = getIntTransIds(connectionName,
                 recordsUpdateSourceRecordIds,
                 objectName,
                 targetIntegrationPoint);
 
-        HttpRequest request = httpService.newHttpRequest(connectionName);
+    HttpRequest request = httpService.newHttpRequest(connectionName);
 
-        JsonService jsonService = ServiceLocator.locate(JsonService.class);
-        JsonObjectBuilder jsonObjectBuilder = jsonService.newJsonObjectBuilder();
-        JsonArrayBuilder jsonArrayBuilder = jsonService.newJsonArrayBuilder();
+    JsonService jsonService = ServiceLocator.locate(JsonService.class);
+    JsonObjectBuilder jsonObjectBuilder = jsonService.newJsonObjectBuilder();
+    JsonArrayBuilder jsonArrayBuilder = jsonService.newJsonArrayBuilder();
 
-        //The Update Object Record API takes JSON data as input.
-        //The input format is an array of Json objects.
-        //Use the `JsonObjectBuilder` to build the individual Json Objects with the necessary updates.
-        //Then add the resulting `JsonObject` objects to the `JsonArrayBuilder`
-        for (String value : recordUpdateIds) {
+    //The Update Object Record API takes JSON data as input.
+    //The input format is an array of Json objects.
+    //Use the `JsonObjectBuilder` to build the individual Json Objects with the necessary updates.
+    //Then add the resulting `JsonObject` objects to the `JsonArrayBuilder`
+    for (String value : recordUpdateIds) {
 
-            JsonObject inputJsonObject = jsonObjectBuilder.setValue("id", value)
-                    .setValue("transaction_status__c", processValue)
-                    .build();
-            jsonArrayBuilder.add(inputJsonObject);
-        }
-
-        //Once all the Json objects are added to the `JsonArray`, use the `build` method to generate the array.
-        JsonArray inputJsonArray = jsonArrayBuilder.build();
-
-        if (inputJsonArray.getSize() > 0) {
-            request.setMethod(HttpMethod.PUT);
-            request.appendPath("/api/v19.1/vobjects/integration_transaction__c");
-            request.setHeader("Content-Type", "application/json");
-            request.setBody(inputJsonArray);
-
-            httpService.send(request, HttpResponseBodyValueType.JSONDATA)
-                    .onSuccess(httpResponse -> {
-
-                        JsonData response = httpResponse.getResponseBody();
-
-                        if (response.isValidJson()) {
-                            String responseStatus = response.getJsonObject().getValue("responseStatus", JsonValueType.STRING);
-
-                            if (responseStatus.equals("SUCCESS")) {
-                                JsonArray data = response.getJsonObject().getValue("data", JsonValueType.ARRAY);
-
-                                //Retrieve the results for each record that was updated.
-                                //Each element of the returned `data` JsonArray is the results of a single updated record.
-                                for (int i = 0; i <= data.getSize()-1;i++) {
-                                    JsonObject recordResponse = data.getValue(i, JsonValueType.OBJECT);
-                                    String recordStatus = recordResponse.getValue("responseStatus", JsonValueType.STRING);
-
-                                    JsonObject recordData = recordResponse.getValue("data", JsonValueType.OBJECT);
-                                    String recordId = recordData.getValue("id", JsonValueType.STRING);
-
-                                    StringBuilder logMessage = new StringBuilder();
-                                    logMessage.append("HTTP Update Request ").append(recordStatus)
-                                            .append(": ").append(recordId);
-                                    logService.info(logMessage.toString());
-                                }
-                                data = null;
-                            }
-                            response = null;
-                        }
-                        else {
-                            logService.info("v2vHttpUpdate error: Received a non-JSON response.");
-                        }
-                    })
-                    .onError(httpOperationError -> {
-                        logService.info(httpOperationError.getMessage());
-                        logService.info(httpOperationError.getHttpResponse().getResponseBody());
-                    }).execute();
-
-            request = null;
-            inputJsonArray = null;
-        }
+      JsonObject inputJsonObject = jsonObjectBuilder.setValue("id", value)
+                .setValue("transaction_status__c", processValue)
+                .build();
+      jsonArrayBuilder.add(inputJsonObject);
     }
-```> > > 
+
+    //Once all the Json objects are added to the `JsonArray`, use the `build` method to generate the array.
+    JsonArray inputJsonArray = jsonArrayBuilder.build();
+
+    if (inputJsonArray.getSize() > 0) {
+      request.setMethod(HttpMethod.PUT);
+      request.appendPath("/api/v19.1/vobjects/integration_transaction__c");
+      request.setHeader("Content-Type", "application/json");
+      request.setBody(inputJsonArray);
+
+      httpService.send(request, HttpResponseBodyValueType.JSONDATA)
+        .onSuccess(httpResponse -> {
+
+          JsonData response = httpResponse.getResponseBody();
+
+          if (response.isValidJson()) {
+            String responseStatus = response.getJsonObject().getValue("responseStatus", JsonValueType.STRING);
+
+            if (responseStatus.equals("SUCCESS")) {
+              JsonArray data = response.getJsonObject().getValue("data", JsonValueType.ARRAY);
+
+              //Retrieve the results for each record that was updated.
+              //Each element of the returned `data` JsonArray is the results of a single updated record.
+              for (int i = 0; i <= data.getSize()-1;i++) {
+                JsonObject recordResponse = data.getValue(i, JsonValueType.OBJECT);
+                String recordStatus = recordResponse.getValue("responseStatus", JsonValueType.STRING);
+
+                JsonObject recordData = recordResponse.getValue("data", JsonValueType.OBJECT);
+                String recordId = recordData.getValue("id", JsonValueType.STRING);
+
+                StringBuilder logMessage = new StringBuilder();
+                logMessage.append("HTTP Update Request ").append(recordStatus)
+                          .append(": ").append(recordId);
+                logService.info(logMessage.toString());
+              }
+              data = null;
+            }
+            response = null;
+          } else {
+            logService.info("v2vHttpUpdate error: Received a non-JSON response.");
+          }
+        }).onError(httpOperationError -> {
+          logService.info(httpOperationError.getMessage());
+          logService.info(httpOperationError.getHttpResponse().getResponseBody());
+        }).execute();
+
+        request = null;
+        inputJsonArray = null;
+      }
+    }
+```
