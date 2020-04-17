@@ -8,7 +8,7 @@ For full details on the interfaces and methods used, please review the [Javadocs
 
 ## Code Logic
 
-When the document action `Approve Document` is called for a new or existing document, the [vSDKDocCopyDocumentAction](../blob/release/javasdk/src/main/java/com/veeva/vault/custom/actions/vSDKDocCopyDocumentAction.java) action uses a Vault to Vault messaging queue. It parses through record action calls to create a `Message` object with details from the record. 
+When the document action `Approve Document` is called for a new or existing document, the [vSDKDocCopyDocumentAction](https://github.com/veeva/vsdk-spark-doc-copy-sample/blob/master/javasdk/src/main/java/com/veeva/vault/custom/actions/vSDKDocCopyDocumentAction.java) action uses a Vault to Vault messaging queue. It parses through record action calls to create a `Message` object with details from the record. 
 
 It also adds the event `Vault Session Id` to the `Message` which can be used by the target vault to understand the content of where `Message` has come from. This `Message` is then added to an outbound vault queue via the `QueueService`.
 
