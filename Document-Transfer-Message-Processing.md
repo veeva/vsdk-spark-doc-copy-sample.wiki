@@ -99,7 +99,8 @@ public static void processCopyDocuments(Message message,
                 message.getAttribute("integration_point", MessageAttributeValueType.STRING);
 
         StringBuilder logMessage = new StringBuilder();
-        logMessage.append("Processing integrationPointApiName: ").append(integrationPointApiName);
+        logMessage.append("Processing integrationPointApiName: ");
+        logMessage.append(integrationPointApiName);
         logService.info(logMessage.toString());
 
         String connectionName = "vsdk_doc_copy_connection";
@@ -130,65 +131,64 @@ public static void processCopyDocuments(Message message,
 The `vSDKSparkHelper.getUnprocessedObjects()` method returns a list of objects which haven't been migrated to the target vault yet. This uses a callback to the source vault to check for records in the integration_transaction__c object for the object/integration point, which have a processed status of pending and a last modified date greater than 10 seconds before. This wait is to allow for the job already being processed on a separate thread.
 
 ```java
-        StringBuilder logMessage = new StringBuilder();
-        logMessage.append("Unprocessed Callback query: ").append(query.toString());
-        logService.info(logMessage.toString());
+  StringBuilder logMessage = new StringBuilder();
+  logMessage.append("Unprocessed Callback query: ").append(query.toString());
+  logService.info(logMessage.toString());
 
-        //This is a vault to vault Http Request to the source connection
-        HttpService httpService = ServiceLocator.locate(HttpService.class);
-        HttpRequest request = httpService.newHttpRequest(connectionName);
+  //This is a vault to vault Http Request to the source connection
+  HttpService httpService = ServiceLocator.locate(HttpService.class);
+  HttpRequest request = httpService.newHttpRequest(connectionName);
 
-        //The configured connection provides the full DNS name.
-        //For the path, you only need to append the API endpoint after the DNS.
-        //The query endpoint takes a POST where the BODY is the query itself.
-        request.setMethod(HttpMethod.POST);
-        request.appendPath("/api/v19.3/query");
-        request.setHeader("Content-Type", "application/x-www-form-urlencoded");
-        request.setBodyParam("q", query.toString());
+  //The configured connection provides the full DNS name.
+  //For the path, you only need to append the API endpoint after the DNS.
+  //The query endpoint takes a POST where the BODY is the query itself.
+  request.setMethod(HttpMethod.POST);
+  request.appendPath("/api/v19.3/query");
+  request.setHeader("Content-Type", "application/x-www-form-urlencoded");
+  request.setBodyParam("q", query.toString());
 
-        //Send the request to the source vault via a callback. The response received back should be a JSON response.
-        //First, the response is parsed into a `JsonData` object
-        //From the response, the `getJsonObject()` will get the response as a parseable `JsonObject`
-        //    * Here the `getValue` method can be used to retrieve `responseStatus`, `responseDetails`, and `data`
-        //The `data` element is an array of JSON data. This is parsed into a `JsonArray` object.
-        //    * Each queried record is returned as an element of the array and must be parsed into a `JsonObject`.
-        //    * Individual fields can then be retrieved from each `JsonObject` that is in the `JsonArray`.
-        httpService.send(request, HttpResponseBodyValueType.JSONDATA)
-                .onSuccess(httpResponse -> {
+  //Send the request to the source vault via a callback. The response received back should be a JSON response.
+  //First, the response is parsed into a `JsonData` object
+  //From the response, the `getJsonObject()` will get the response as a parseable `JsonObject`
+  //    * Here the `getValue` method can be used to retrieve `responseStatus`, `responseDetails`, and `data`
+  //The `data` element is an array of JSON data. This is parsed into a `JsonArray` object.
+  //    * Each queried record is returned as an element of the array and must be parsed into a `JsonObject`.
+  //    * Individual fields can then be retrieved from each `JsonObject` that is in the `JsonArray`.
+  httpService.send(request, HttpResponseBodyValueType.JSONDATA)
+    .onSuccess(httpResponse -> {
 
-                    JsonData response = httpResponse.getResponseBody();
+      JsonData response = httpResponse.getResponseBody();
 
-                    if (response.isValidJson()) {
-                        String responseStatus = response.getJsonObject().getValue("responseStatus", JsonValueType.STRING);
+      if (response.isValidJson()) {
+        String responseStatus = response.getJsonObject().getValue("responseStatus", JsonValueType.STRING);
 
-                        if (responseStatus.equals("SUCCESS")) {
+        if (responseStatus.equals("SUCCESS")) {
 
-                            JsonArray data = response.getJsonObject().getValue("data", JsonValueType.ARRAY);
-                            logService.info("HTTP Query Request: SUCCESS");
+          JsonArray data = response.getJsonObject().getValue("data", JsonValueType.ARRAY);
+          logService.info("HTTP Query Request: SUCCESS");
 
-                            //Retrieve each record returned from the VQL query.
-                            //Each element of the returned `data` JsonArray is a record with it's queried fields.
-                            for (int i = 0; i < data.getSize();i++) {
-                                JsonObject queryRecord = data.getValue(i, JsonValueType.OBJECT);
-                                String sourceId = queryRecord.getValue("source_key__c", JsonValueType.STRING);
-                                unprocessedObjectsList.add(sourceId);
-                            }
-                            data = null;
-                        }
-                        response = null;
-                    }
-                    else {
-                        logService.info("getUnprocessedObjects error: Received a non-JSON response.");
-                    }
-                })
-                .onError(httpOperationError -> {
-                    logService.info("getUnprocessedObjects error: httpOperationError.");
-                }).execute();
+          //Retrieve each record returned from the VQL query.
+          //Each element of the returned `data` JsonArray is a record with it's queried fields.
+          for (int i = 0; i < data.getSize();i++) {
+            JsonObject queryRecord = data.getValue(i, JsonValueType.OBJECT);
+            String sourceId = queryRecord.getValue("source_key__c", JsonValueType.STRING);
+            unprocessedObjectsList.add(sourceId);
+          }
+          data = null;
+        }
+        response = null;
+      } else {
+        logService.info("getUnprocessedObjects error: Received a non-JSON response.");
+      }
+    })
+    .onError(httpOperationError -> {
+      logService.info("getUnprocessedObjects error: httpOperationError.");
+    }).execute();
 
-        request = null;
-        return unprocessedObjectsList;
+    request = null;
+    return unprocessedObjectsList;
 
-    }
+  }
 
 ```
 
