@@ -48,34 +48,34 @@ If the document has the *vSDK Spark Copy Document* document type on the source v
 @MessageProcessorInfo()
 public class vSDKDocCopyMessageProcessor implements MessageProcessor {
 
-    /**
-     * Main Spark v2v MessaageProcessor. It determines the Integration Point
-     * related to the message and call the appropriate Processing code
-     * to copy documents between two Vaults
-     */
+  /**
+   * Main Spark v2v MessaageProcessor. It determines the Integration Point
+   * related to the message and call the appropriate Processing code
+   * to copy documents between two Vaults
+   */
 
-	public void execute(MessageContext context) {
+  Public void execute(MessageContext context) {
 
-        //Processes a message from the queue which aren't blank
-    	Message incomingMessage = context.getMessage();
+    //Processes a message from the queue which aren't blank
+    Message incomingMessage = context.getMessage();
 
-        // Here we want to process messages specific to the different integration
-        // points. These message attributes are set in the document action
-        // "vSdkDocCopyDocumentAction" in the source Vault
-        String integrationPointApiName =
-                incomingMessage.getAttribute("integration_point",
-                                             MessageAttributeValueType.STRING);
+    // Here we want to process messages specific to the different integration
+    // points. These message attributes are set in the document action
+    // "vSdkDocCopyDocumentAction" in the source Vault
+    String integrationPointApiName =
+            incomingMessage.getAttribute("integration_point",
+                                         MessageAttributeValueType.STRING);
 
-        switch(integrationPointApiName) {
-            case "receive_copy_document__c":
-                // Here we want to process the messages associated with the inbound
-                // Integration Point "Receive Copy Document". This is done in the method
-                // "processCopyDocuments"
-                processCopyDocuments(incomingMessage, context);
-                break;
-                // Add further case statements here if you wish to handle further
-                // integration points
-        }
+    switch(integrationPointApiName) {
+      case "receive_copy_document__c":
+        // Here we want to process the messages associated with the inbound
+        // Integration Point "Receive Copy Document". This is done in the method
+        // "processCopyDocuments"
+        processCopyDocuments(incomingMessage, context);
+        break;
+        // Add further case statements here if you wish to handle further
+        // integration points
+      }
     }
 ```
 
@@ -88,42 +88,42 @@ The code uses the `vSDKSparkHelper.getUnprocessedObjects()` method to get all un
 * If records are found, add them to a `List<String> copyDocsList` that is used to update the target.
 
 ```java
-public static void processCopyDocuments(Message message,
-                                        MessageContext context) {
+  public static void processCopyDocuments(Message message,
+                                          MessageContext context) {
 
-        LogService logService = ServiceLocator.locate(LogService.class);
-        List<String> copyDocsList = VaultCollections.newList();
-        String sourceVaultId = context.getRemoteVaultId();
-        String connectionId = context.getConnectionId();
-        String integrationPointApiName =
-                message.getAttribute("integration_point", MessageAttributeValueType.STRING);
+    LogService logService = ServiceLocator.locate(LogService.class);
+    List<String> copyDocsList = VaultCollections.newList();
+    String sourceVaultId = context.getRemoteVaultId();
+    String connectionId = context.getConnectionId();
+    String integrationPointApiName =
+      message.getAttribute("integration_point", MessageAttributeValueType.STRING);
 
-        StringBuilder logMessage = new StringBuilder();
-        logMessage.append("Processing integrationPointApiName: ");
-        logMessage.append(integrationPointApiName);
-        logService.info(logMessage.toString());
+    StringBuilder logMessage = new StringBuilder();
+    logMessage.append("Processing integrationPointApiName: ");
+    logMessage.append(integrationPointApiName);
+    logService.info(logMessage.toString());
 
-        String connectionName = "vsdk_doc_copy_connection";
+    String connectionName = "vsdk_doc_copy_connection";
 
-        // Check for documents which haven't been copied
-        // This uses a callback to the source vault for the document
-        // then add them to the incoming message list for processing
-        List<String> unprocessedDocIdsList = vSDKSparkHelper.getUnprocessedObjects(
-                connectionName,
-                "documents",
-                integrationPointApiName,
-                true);
-        copyDocsList.addAll(unprocessedDocIdsList);
+    // Check for documents which haven't been copied
+    // This uses a callback to the source vault for the document
+    // then add them to the incoming message list for processing
+    List<String> unprocessedDocIdsList = vSDKSparkHelper.getUnprocessedObjects(
+          connectionName,
+          "documents",
+          integrationPointApiName,
+          true);
+    copyDocsList.addAll(unprocessedDocIdsList);
 
-        // Copy the documents from the Source Vault
-        vSDKDocCopy.process(connectionName,
-                integrationPointApiName,
-                unprocessedDocIdsList,
-                true,
-                true,
-                true);
-	}
-    ...
+    // Copy the documents from the Source Vault
+    vSDKDocCopy.process(connectionName,
+                        integrationPointApiName,
+                        unprocessedDocIdsList,
+                        true,
+                        true,
+                       true);
+  }
+  ...
 }
 ```
 #### Get Unprocessed Documents
@@ -197,25 +197,25 @@ The `vSDKSparkHelper.getUnprocessedObjects()` method returns a list of objects w
 The callback to the source vault queries the `Integration Transaction` object to see what items are 'Pending' processing on the target vault.  The query is built to get all pending document approval transactions for the sample integration point on the target system.  That means, that only documents that are approved using the `Approve Document` user action on the `vSDK Document` document type.
 
 ```java
-public static List<String> getUnprocessedObjects(String connectionName, // e.g. vsdk_connection_to_warranties
-                                                     String objectName, // e.g. vsdk_warranty__c
-                                                     String targetIntegrationPoint, // e.g. send_to_claims_pending__c
-                                                     Boolean runImmediately) {
+  public static List<String> getUnprocessedObjects(String connectionName, // e.g. vsdk_connection_to_warranties
+                                                   String objectName, // e.g. vsdk_warranty__c
+                                                   String targetIntegrationPoint, // e.g. send_to_claims_pending__c
+                                                   Boolean runImmediately) {
 
-        String reprocessBeforeDate = java.time.Clock.systemUTC().instant().minusSeconds(10).toString();
+    String reprocessBeforeDate = java.time.Clock.systemUTC().instant().minusSeconds(10).toString();
 
-        LogService logService = ServiceLocator.locate(LogService.class);
-        List<String> unprocessedObjectsList = VaultCollections.newList();
-        StringBuilder query = new StringBuilder();
-        query.append("SELECT source_key__c ");
-        query.append("FROM integration_transaction__c ");
-        query.append("WHERE transaction_status__c = 'pending__c' ");
-        query.append("AND source_object__c = '").append(objectName).append("' ");
-        query.append("AND target_integration_point__c = '").append(targetIntegrationPoint).append("' ");
-        if (!runImmediately) {
-            query.append("AND modified_date__v < '").append(reprocessBeforeDate).append("' ");
-        }
-   ...
+    LogService logService = ServiceLocator.locate(LogService.class);
+    List<String> unprocessedObjectsList = VaultCollections.newList();
+    StringBuilder query = new StringBuilder();
+    query.append("SELECT source_key__c ");
+    query.append("FROM integration_transaction__c ");
+    query.append("WHERE transaction_status__c = 'pending__c' ");
+    query.append("AND source_object__c = '").append(objectName).append("' ");
+    query.append("AND target_integration_point__c = '").append(targetIntegrationPoint).append("' ");
+    if (!runImmediately) {
+      query.append("AND modified_date__v < '").append(reprocessBeforeDate).append("' ");
+    }
+  ...
 ```
 ##### Setting up the HTTP callout
 
