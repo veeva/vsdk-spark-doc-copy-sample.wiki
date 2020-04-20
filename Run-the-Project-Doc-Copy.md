@@ -14,7 +14,7 @@ This project involves creating a document in the source vault that then creates 
 
 ![Screen_Shot_2020-03-31_at_3.44.30_PM](https://user-images.githubusercontent.com/50919160/79590743-6936b500-80cf-11ea-8d66-11a5a6c74cad.png)
 
-2. Drag in any document you wish to copy or use the sample file **Example_vSDK_Document.txt** in the deploy-vpk/source-vault directory.
+2. Drag in any document you wish to copy or use the sample file **Example_vSDK_Document.txt** in the **deploy-vpk/source-vault directory**.
 3. Select the **Document Type** of **vSDK Spark Copy Document**
 4. Click the **Save** button
 5. **Check Out** the document and then **Check In** a new version to create a v0.2 of the document
