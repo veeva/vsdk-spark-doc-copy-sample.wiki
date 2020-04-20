@@ -14,19 +14,20 @@ This project involves creating a document in the source vault that then creates 
 
 ![Screen_Shot_2020-03-31_at_3.44.30_PM](https://user-images.githubusercontent.com/50919160/79590743-6936b500-80cf-11ea-8d66-11a5a6c74cad.png)
 
-2. Select the **Document Type** of **vSDK Spark Copy Document**
-3. Click the **Save** button
-4. **Check Out** the document and then **Check In** a new version to create a v0.2 of the document
+2. Drag in any document you wish to copy or use the sample file **Example_vSDK_Document.txt** in the deploy-vpk/source-vault directory.
+3. Select the **Document Type** of **vSDK Spark Copy Document**
+4. Click the **Save** button
+5. **Check Out** the document and then **Check In** a new version to create a v0.2 of the document
 
 ![checkout](https://user-images.githubusercontent.com/50919160/79590735-66d45b00-80cf-11ea-8ff3-7cffc9dcbbc4.png)
 
 ![checkin](https://user-images.githubusercontent.com/50919160/79590736-676cf180-80cf-11ea-8a93-40e52d3c3d51.png)
 
-4. Add a document attachment by dragging in an attachment (Optional)
+6. Add a document attachment by dragging in an attachment (Optional)
 
 ![Add_Attachment_Before](https://user-images.githubusercontent.com/50919160/79590738-68058800-80cf-11ea-90cb-0f12ff6b792e.png) ![Add_Attachment_After](https://user-images.githubusercontent.com/50919160/79591078-efeb9200-80cf-11ea-9a3e-29a92f9d85c9.png)
 
-5. In the **User Actions** dropdown click the **Approve Document** option
+7. In the **User Actions** dropdown click the **Approve Document** option
 
 ![Screen_Shot_2020-03-31_at_3.46.01_PM](https://user-images.githubusercontent.com/50919160/79590731-663bc480-80cf-11ea-98e1-3ab98437ea95.png)
 
