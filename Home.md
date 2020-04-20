@@ -48,7 +48,7 @@ In this use case, we will create Vault to Vault records to link a *source* vault
 1.  Select your vault owner as the **Authorized Connection User**.
 1.  Select **Save**.
 
-    <img src="https://user-images.githubusercontent.com/50919160/79589832-f24cec80-80cd-11ea-90c2-44f001e29f0f.png"  label="workflowstep1" width="75%"/>
+    <img src="https://user-images.githubusercontent.com/50919160/79589832-f24cec80-80cd-11ea-90c2-44f001e29f0f.png"  label="workflowstep1" width="90%"/>
 
     *  This connection file is uploaded into the target vault to authorize a connection back to the source vault.
 
