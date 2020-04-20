@@ -105,7 +105,7 @@ The VPKs need to be deployed to your vault prior to debugging these use cases.
     > **Object and code** components:  `<PROJECT_DIRECTORY>\deploy-vpk\source-vault\vsdk-spark-doc-copy-source-obj-components.vpk`.
 
 6. From the **Actions** menu, select **Review & Deploy**. Vault displays a list of all code components in the package.  
-7. Review the prompts to deploy the package. You will receive an email when the deployment is complete.
+7. Review the prompts, then click **Next** and **Finish** to deploy the package. You will receive an email when the deployment is complete.
 8. Repeat steps 4-7 for the following vault **document** component VPK:  
 
     > **Document** components:  `<PROJECT_DIRECTORY>\deploy-vpk\source-vault\vsdk-spark-doc-copy-source-doc-components.vpk`.
@@ -123,8 +123,8 @@ Once the packages have been deployed, you will want to review the configuration 
     > **Object and code** components:  `<PROJECT_DIRECTORY>\deploy-vpk\target-vault\vsdk-spark-doc-copy-target-obj-components.vpk`.
 
 6.  From the **Actions** menu, select **Review & Deploy**. Vault displays a list of all components in the package.  
-7.  Review the prompts to deploy the package. You will receive an email when the deployment is complete.
-8. Repeat steps 4-7 for the following vault **document** component VPK:  
+7.  Review the prompts, then click **Next** and **Finish** to deploy the package. You will receive an email when the deployment is complete.
+8.  Repeat steps 4-7 for the following vault **document** component VPK:  
 
     > **Document** components:  `<PROJECT_DIRECTORY>\deploy-vpk\target-vault\vsdk-spark-doc-copy-target-doc-components.vpk`.
 
