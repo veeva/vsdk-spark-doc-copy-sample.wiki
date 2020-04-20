@@ -189,16 +189,16 @@ A **Queue** on each of the target and source vaults needs to be configured to ut
 #### Source Vault Queue
 
 1.  The source vault queue needs to be configured second.
-1.  In the **source** vault, log in and navigate to **Admin** > **Configuration** > **Queue Setup** > **Queues** and click **Create**.
-1.  Set the following values:
+2.  In the **source** vault, log in and navigate to **Admin** > **Configuration** > **Queue Setup** > **Queues** and click **Create**.
+3.  Set the following values:
     *  **Label**: vSDK Doc Copy Out Queue
     *  **Name**: vsdk_doc_copy_out_queue
     *  **Queue Type**: Outbound
-1. Click **Save**
-1. On the new Queue, scroll down to the **Queue Connections** section and click **Create**.
-1. Select the **vsdk_doc_copy_connection**.
-1. For **Deliver to Queue**, select the **vsdk_doc_copy_in_queue**.
-1.  Click **Save**.
+4. Click **Save**
+5. On the new Queue, scroll down to the **Queue Connections** section and click **Create**.
+6. Select the **vsdk_doc_copy_connection**.
+7. For **Deliver to Queue**, select the **vsdk_doc_copy_in_queue**.
+8.  Click **Save**.
 
 ### **Create Integration**
 
@@ -207,26 +207,26 @@ Integrations are a way to organize the business process supported by the Spark i
 #### **Source Vault** - Create the 'Document Copies' integration
 
 1. Navigate to **Admin** > **Connections**
-1. Select the **Connection** you created earlier called 'Doc Copy Connection'
-1. Expand the **Integrations section** and click the **Create** button.
-1. Set the following values
+2. Select the **Connection** you created earlier called 'Doc Copy Connection'
+3. Expand the **Integrations section** and click the **Create** button.
+4. Set the following values
    * **Name**: Doc Copies
    * **Integration API Name**: document_copies__c
    * **Status**: Active
-1. Click **Save**
+5. Click **Save**
 
 ![Source_-_Create_Integration](https://user-images.githubusercontent.com/50919160/79589833-f24cec80-80cd-11ea-9d8b-6b8bcdb6e871.png)
 
 #### **Target Vault** - Create the 'Document Copies' integration
 
 1. Navigate to **Admin** > **Connections**
-1. Select the **Connection** you created earlier called 'Doc Copy Connection'
-1. Expand the **Integrations section** and click the **Create** button.
-1. Set the following values
+2. Select the **Connection** you created earlier called 'Doc Copy Connection'
+3. Expand the **Integrations section** and click the **Create** button.
+4. Set the following values
    * **Name**: Document Copies
    * **Integration API Name**: document_copies__c
    * **Status**: Active
-1. Click **Save**
+5. Click **Save**
 
 ### **Create Integration Points**
 
@@ -235,19 +235,19 @@ Integration points are a way to organize a complete round trip of data flows.  T
 #### **Source Vault** - Create the outbound Integration Point
 
 1. Navigate to **Admin** > **Connections**
-1. Select the **Connection** you created earlier called 'Doc Copy Connection'
-1. Expand the **Integration section** and click on the 'Doc Copies' **Integration** you just created
-1. Expand the **Integration Points - Inbound** and **Integration Point - Outbound** sections
+2. Select the **Connection** you created earlier called 'Doc Copy Connection'
+3. Expand the **Integration section** and click on the 'Doc Copies' **Integration** you just created
+4. Expand the **Integration Points - Inbound** and **Integration Point - Outbound** sections
    * **Note**: There is no Inbound Integration Point configured on the Source system.  In this demo data only flows outbound from the source system with no inbound messages.  One way integration.
-1. Click the **Create** button in the **Integration Points - Outbound** section.
-1. Set the following values
+5. Click the **Create** button in the **Integration Points - Outbound** section.
+6. Set the following values
    * **Name**: Send Doc Copies
    * **Integration Point API Name**: send_document_copy__c
    * **Description**: Send document for copy
    * **Status**: Active
-1. Click **Save**
+7. Click **Save**
 
-![Create_Source_Integration](https://user-images.githubusercontent.com/50919160/79589839-f37e1980-80cd-11ea-8ae3-0e9ba6c114d5.png)
+<img src="https://user-images.githubusercontent.com/50919160/79589839-f37e1980-80cd-11ea-8ae3-0e9ba6c114d5.png"  label="Create_Source_Integration" width="90%"/>
 
 #### **Target Vault**
 
@@ -256,16 +256,16 @@ For the Target Vault we will setup Inbound Connections to support the movement o
 ##### Configure Inbound
 
 1. Navigate to **Admin** > **Connections**
-1. Select the **Connection** you created earlier on the source system called 'Doc Copy Connection'.
-1. Expand the **Integration section** and click on the 'Document Copies' **Integration** you just created
-1. Expand the **Integration Points - Inbound** and **Integration Point - Outbound** sections.
-1. Click the **Create** button in the **Integration Points - Inbound** section.
-1. Set the following values
+2. Select the **Connection** you created earlier on the source system called 'Doc Copy Connection'.
+3. Expand the **Integration section** and click on the 'Document Copies' **Integration** you just created
+4. Expand the **Integration Points - Inbound** and **Integration Point - Outbound** sections.
+5. Click the **Create** button in the **Integration Points - Inbound** section.
+6. Set the following values
    * **Name**: Receive Doc Copies
    * **Integration Point API Name**: receive_document_copy__c
    * **Description**: Receive document to copy
    * **Status**: Active
-1. Click **Save**
+7. Click **Save**
 
 ## **Next Steps**
 
