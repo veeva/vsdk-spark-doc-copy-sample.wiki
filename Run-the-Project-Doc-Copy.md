@@ -27,7 +27,7 @@ This project involves creating a document in the source vault that then creates 
 
 ![Add_Attachment_Before](https://user-images.githubusercontent.com/50919160/79590738-68058800-80cf-11ea-90cb-0f12ff6b792e.png) ![Add_Attachment_After](https://user-images.githubusercontent.com/50919160/79591078-efeb9200-80cf-11ea-9a3e-29a92f9d85c9.png)
 
-7. In the **User Actions** dropdown click the **Approve Document** option and when prompted clike **Yes**
+7. In the **User Actions** dropdown click the **Approve Document** option and when prompted click **Yes**
 
 ![Screen_Shot_2020-03-31_at_3.46.01_PM](https://user-images.githubusercontent.com/50919160/79590731-663bc480-80cf-11ea-98e1-3ab98437ea95.png)
 
