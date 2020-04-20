@@ -110,7 +110,7 @@ The VPKs need to be deployed to your vault prior to debugging these use cases.
 
     > **Document** components:  `<PROJECT_DIRECTORY>\deploy-vpk\source-vault\vsdk-spark-doc-copy-source-doc-components.vpk`.
 
-Once the packages have been deployed, you will want to review the configuration and understand the normal behavior so you can observe the effects of the sample code. Any warnings in the deployment logs can be ignored.
+Once the packages have been deployed, you will want to review the configuration and understand the normal behavior so you can observe the effects of the sample code. Any warnings in the deployment logs or a status of **Blocked** can be ignored.
 
 #### **Target Vault** - deploy the required code and components
 
