@@ -116,7 +116,7 @@ Once the packages have been deployed, you will want to review the configuration 
 
 1. Navigate to **Admin** > **Settings**
 2. Click the **Edit** button in the upper right
-3. In the *Configuration Management section**, ensure that the **Allow Inbound Packages** checkbox is checked
+3. In the **Configuration Management section**, ensure that the **Allow Inbound Packages** checkbox is checked
 4. Navigate to **Admin** > **Deployment** > **Inbound Packages** and click **Import**.
 5. Select the following file: 
 
