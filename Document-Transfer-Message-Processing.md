@@ -306,7 +306,7 @@ We establish a successful and failed list to house the successfully copied or fa
 
 ##### Build the document query
 
-The query is built against the `document` object on the source vault.  It grabs the relevant document fields that need to be copied to the target system.  It also uses the `ALLVERSIONS` operator in the `FROM` clause when versions of the document are to be included.  It appends in an `IN` statement each of the document IDs established in from the `Integration Transaction` source vault query.
+The query is built against the `document` object on the source vault.  It grabs the relevant document fields that need to be copied to the target system.  It also uses the `ALLVERSIONS` operator in the `FROM` clause when versions of the document are to be included.  It appends in an `IN` statement each of the document IDs established in from the `Integration Transaction` source vault query. The records are also sorted to ensure they come back in the correct order with the latest version being last, as this will be needed later to know when to save all the version records for the document.
 
 ```java
   ...
@@ -321,6 +321,7 @@ The query is built against the `document` object on the source vault.  It grabs 
     query.append("FROM ").append(queryObject).append(" ");
   }
     query.append("WHERE global_id__sys CONTAINS ('" + String.join("','", docGlobalIds) + "')");
+    query.append("ORDER BY global_version_id__sys ASC");
   ...
 ```
 
