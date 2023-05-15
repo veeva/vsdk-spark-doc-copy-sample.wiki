@@ -51,7 +51,7 @@ In this use case, we will create Vault to Vault records to link a source Vault t
 
     *  This connection file is uploaded into the target Vault to authorize a connection back to the source Vault.
 
-    <img src="https://user-images.githubusercontent.com/50919160/79589837-f2e58300-80cd-11ea-8c5b-d4cb29172111.png"  label="Download Connection File"/>
+    ![Download_Connection_File](https://github.com/veeva/vsdk-spark-doc-copy-sample/assets/115662881/7423b584-fa96-44e5-a59f-c65002ddb073)
 
 #### Target Vault: Create Vault to Vault Records
 
@@ -75,7 +75,7 @@ To activate the connection between your two Vaults you must approve the connecti
 1. In **Review Connection** dialog, select the **Approve Connection** radio button, and click the **Complete** button.
 1. Repeat steps 1 through 5 on your Target Vault.
 
-<img src="https://user-images.githubusercontent.com/50919160/79589835-f2e58300-80cd-11ea-9965-f2fc20aeab98.png"  label="Approve Connection" />
+![Create_Target_Connection](https://github.com/veeva/vsdk-spark-doc-copy-sample/assets/115662881/ce1dfcd2-69af-4013-903a-1b1495fd33fe)
 
 <img src="https://user-images.githubusercontent.com/50919160/79589831-f24cec80-80cd-11ea-8e85-3e398df62c6b.png"  label="Approve Connection"/>
 
@@ -167,7 +167,7 @@ Target Vault:
 
 You must confugure a **Queue** on each of the target and source Vaults to utilize Spark Messaging functionality. These queues will handle messages that are produced via the Vault Java SDK `Message` and `QueueService`.
 
-![Queue_Config](https://user-images.githubusercontent.com/50919160/79589828-f11bbf80-80cd-11ea-86de-20c1008b3218.png)
+![Source_Queues](https://github.com/veeva/vsdk-spark-doc-copy-sample/assets/115662881/18c3fb88-a527-49c6-bd1e-9ab5b3e7491a)
 
 #### Target Vault Queue
 
@@ -214,7 +214,7 @@ An *Integration* is a way to organize the business process supported by the Spar
    * **Status**: Active
 1. Click **Save**.
 
-![Source_-_Create_Integration](https://user-images.githubusercontent.com/50919160/79589833-f24cec80-80cd-11ea-9d8b-6b8bcdb6e871.png)
+![Create_Source_Connection_Integration](https://github.com/veeva/vsdk-spark-doc-copy-sample/assets/115662881/a70b44bf-e4bb-424f-bba4-b23b560d41f8)
 
 #### Target Vault: Create the Document Copies Integration
 
@@ -246,7 +246,7 @@ An *Integration* is a way to organize the business process supported by the Spar
    * **Status**: Active
 1. Click **Save**.
 
-<img src="https://user-images.githubusercontent.com/50919160/79589839-f37e1980-80cd-11ea-8ae3-0e9ba6c114d5.png"  label="Create_Source_Integration" width="90%"/>
+![Source_Create_Outbound_Int_Point](https://github.com/veeva/vsdk-spark-doc-copy-sample/assets/115662881/429cb16b-6abe-4c43-9888-444846c61088)
 
 #### Target Vault
 
