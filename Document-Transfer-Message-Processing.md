@@ -12,18 +12,18 @@ Details of how to create the Spark Messages in the *source* vault are covered in
 
 ## Code Logic
 
-Once the [vSDKDocCopyDocumentAction](https://github.com/veeva/vsdk-spark-doc-copy-sample/blob/master/javasdk/src/main/java/com/veeva/vault/custom/actions/vSDKDocCopyDocumentAction.java) action adds a `Message` to the outbound queue, Spark sends the `Message` to the target vault's inbound queue where it is processed by a `MessageProcessor` Vault Java SDK class. 
+Once the [vSDKDocCopyDocumentAction](https://github.com/veeva/vsdk-spark-doc-copy-sample/blob/master/src/main/java/com/veeva/vault/custom/actions/vSDKDocCopyDocumentAction.java) action adds a `Message` to the outbound queue, Spark sends the `Message` to the target vault's inbound queue where it is processed by a `MessageProcessor` Vault Java SDK class. 
 
 The `MessageProcessor` then processes the messages by retrieving the Document details, making an `HttpService` callouts to the source vault to query for more information and then creating a document in the target vault.
 
-In this example, [vSDKDocCopyMessageProcessor](https://github.com/veeva/vsdk-spark-doc-copy-sample/blob/master/javasdk/src/main/java/com/veeva/vault/custom/processors/vSDKDocCopyMessageProcessor.java) contains the `processCopyDocuments` method to process the inbound queue messages.
+In this example, [vSDKDocCopyMessageProcessor](https://github.com/veeva/vsdk-spark-doc-copy-sample/blob/master/src/main/java/com/veeva/vault/custom/processors/vSDKDocCopyMessageProcessor.java) contains the `processCopyDocuments` method to process the inbound queue messages.
 
 ### Key Concepts - Target Vault
 
 * There are 3 classes, the processor class and two User Defined Classes (UDC):
-   * The [vSDKDocCopyMessageProcessor](https://github.com/veeva/vsdk-spark-doc-copy-sample/blob/master/javasdk/src/main/java/com/veeva/vault/custom/processors/vSDKDocCopyMessageProcessor.java) - processes `Message` records received in the inbound queue - `vsdk_doc_copy_in_queue__c`.
-   * The [vSDKSparkHelper](https://github.com/veeva/vsdk-spark-doc-copy-sample/blob/master/javasdk/src/main/java/com/veeva/vault/custom/udc/vSDKSparkHelper.java) provides helper methods to process objects from the Integration Transaction object on the Source Vault.
-   * The [vSDKDocCopy](https://github.com/veeva/vsdk-spark-doc-copy-sample/blob/master/javasdk/src/main/java/com/veeva/vault/custom/udc/vSDKDocCopy.java) process the document transfer.
+   * The [vSDKDocCopyMessageProcessor](https://github.com/veeva/vsdk-spark-doc-copy-sample/blob/master/src/main/java/com/veeva/vault/custom/processors/vSDKDocCopyMessageProcessor.java) - processes `Message` records received in the inbound queue - `vsdk_doc_copy_in_queue__c`.
+   * The [vSDKSparkHelper](https://github.com/veeva/vsdk-spark-doc-copy-sample/blob/master/src/main/java/com/veeva/vault/custom/udc/vSDKSparkHelper.java) provides helper methods to process objects from the Integration Transaction object on the Source Vault.
+   * The [vSDKDocCopy](https://github.com/veeva/vsdk-spark-doc-copy-sample/blob/master/src/main/java/com/veeva/vault/custom/udc/vSDKDocCopy.java) process the document transfer.
 * As a `Message` comes in, if an existing _Document_ exists in the target vault it will be updated, otherwise a new record will be created.
    * Run a `QueryService` query to check for unprocessed records in the Integration Transaction object on the Source Vault.
    * Use the `DocumentService` to get and copy the document(s) from the 
@@ -34,7 +34,7 @@ In this example, [vSDKDocCopyMessageProcessor](https://github.com/veeva/vsdk-spa
        * Use the `DocumentService` to copy the document from the source vault to the target vault
           * `DocumentSourceFileReference` used to establish a connection to the source vaults file and version files to be copied 
           * `DocumentRenditionFileReference` used to establish a connection to the source vaults viewable renditions to be copied 
-          * `DocumentService.createDocuments` to copy the document including the source and renditions
+          * `DocumentService.batchCreateDocuments` to copy the document including the source and renditions
           * `DocumentService.migrateDocumentVersions` to copy the document versions
           * `DocumentService.createAttachments` used to copy any document attachments
 
@@ -54,7 +54,7 @@ public class vSDKDocCopyMessageProcessor implements MessageProcessor {
    * to copy documents between two Vaults
    */
 
-  Public void execute(MessageContext context) {
+  public void execute(MessageContext context) {
 
     //Processes a message from the queue which aren't blank
     Message incomingMessage = context.getMessage();
@@ -67,7 +67,7 @@ public class vSDKDocCopyMessageProcessor implements MessageProcessor {
                                          MessageAttributeValueType.STRING);
 
     switch(integrationPointApiName) {
-      case "receive_copy_document__c":
+      case "receive_document_copy__c":
         // Here we want to process the messages associated with the inbound
         // Integration Point "Receive Copy Document". This is done in the method
         // "processCopyDocuments"
@@ -98,10 +98,7 @@ The code uses the `vSDKSparkHelper.getUnprocessedObjects()` method to get all un
     String integrationPointApiName =
       message.getAttribute("integration_point", MessageAttributeValueType.STRING);
 
-    StringBuilder logMessage = new StringBuilder();
-    logMessage.append("Processing integrationPointApiName: ");
-    logMessage.append(integrationPointApiName);
-    logService.info(logMessage.toString());
+    logService.info("Processing integrationPointApiName: {}", integrationPointApiName);
 
     String connectionName = "vsdk_doc_copy_connection";
 
@@ -131,9 +128,32 @@ The code uses the `vSDKSparkHelper.getUnprocessedObjects()` method to get all un
 The `vSDKSparkHelper.getUnprocessedObjects()` method returns a list of objects which haven't been migrated to the target vault yet. This uses a callback to the source vault to check for records in the integration_transaction__c object for the object/integration point, which have a processed status of pending and a last modified date greater than 10 seconds before. This wait is to allow for the job already being processed on a separate thread.
 
 ```java
-  StringBuilder logMessage = new StringBuilder();
-  logMessage.append("Unprocessed Callback query: ").append(query.toString());
-  logService.info(logMessage.toString());
+  LogService logService = ServiceLocator.locate(LogService.class);
+  QueryService queryService = ServiceLocator.locate(QueryService.class);
+  List<String> unprocessedObjectsList = VaultCollections.newList();
+  // Supply filter values as HTTP tokens instead of concatenating them into the body.
+  TokenService tokenService = ServiceLocator.locate(TokenService.class);
+  TokenRequest.Builder tokenBuilder = tokenService.newTokenRequestBuilder()
+          .withValue("Custom.source_object", objectName)
+          .withValue("Custom.target_integration_point", targetIntegrationPoint);
+  // Build the callout body VQL with the QueryBuilder. getQueryString() leaves the
+  // ${Custom.x} tokens unresolved so the HTTP request's own token mechanism resolves them.
+  // For an HTTP body a scalar String token keeps its surrounding quotes ( = '${Custom.x}' ).
+  Query.Builder queryBuilder = queryService.newQueryBuilder()
+          .withSelect(VaultCollections.asList("source_key__c"))
+          .withFrom("integration_transaction__c")
+          .withWhere("transaction_status__c = 'pending__c'")
+          .appendWhere(QueryLogicalOperator.AND, "source_object__c = '${Custom.source_object}'")
+          .appendWhere(QueryLogicalOperator.AND, "target_integration_point__c = '${Custom.target_integration_point}'");
+  if (!runImmediately) {
+    queryBuilder.appendWhere(QueryLogicalOperator.AND, "modified_date__v < '${Custom.reprocess_before_date}'");
+    // add the token only when its clause is present, else it is "not referenced"
+    tokenBuilder.withValue("Custom.reprocess_before_date", reprocessBeforeDate);
+  }
+  Query query = queryBuilder.build();
+  TokenRequest tokenRequest = tokenBuilder.build();
+
+  logService.info("Unprocessed Callback query: {}", query.getQueryString());
 
   //This is a vault to vault Http Request to the source connection
   //The configured connection provides the full DNS name.
@@ -145,7 +165,9 @@ The `vSDKSparkHelper.getUnprocessedObjects()` method returns a list of objects w
           .withMethod(HttpMethod.POST)
           .withPath("/api/v24.2/query")
           .withHeader("Content-Type", "application/x-www-form-urlencoded")
-          .withBodyParam("q", query.toString())
+          .withBodyParam("q", query.getQueryString())
+          .withTokenRequest(tokenRequest)
+          .withResolveTokens(true)
           .build();
   
   //Send the request to the source vault via a callback. The response received back should be a JSON response.
@@ -206,16 +228,28 @@ The callback to the source vault queries the `Integration Transaction` object to
     String reprocessBeforeDate = java.time.Clock.systemUTC().instant().minusSeconds(10).toString();
 
     LogService logService = ServiceLocator.locate(LogService.class);
+    QueryService queryService = ServiceLocator.locate(QueryService.class);
     List<String> unprocessedObjectsList = VaultCollections.newList();
-    StringBuilder query = new StringBuilder();
-    query.append("SELECT source_key__c ");
-    query.append("FROM integration_transaction__c ");
-    query.append("WHERE transaction_status__c = 'pending__c' ");
-    query.append("AND source_object__c = '").append(objectName).append("' ");
-    query.append("AND target_integration_point__c = '").append(targetIntegrationPoint).append("' ");
+    // Supply filter values as HTTP tokens instead of concatenating them into the body.
+    TokenService tokenService = ServiceLocator.locate(TokenService.class);
+    TokenRequest.Builder tokenBuilder = tokenService.newTokenRequestBuilder()
+            .withValue("Custom.source_object", objectName)
+            .withValue("Custom.target_integration_point", targetIntegrationPoint);
+    // Build the callout body VQL with the QueryBuilder. getQueryString() leaves the
+    // ${Custom.x} tokens unresolved so the HTTP request's own token mechanism resolves them.
+    Query.Builder queryBuilder = queryService.newQueryBuilder()
+            .withSelect(VaultCollections.asList("source_key__c"))
+            .withFrom("integration_transaction__c")
+            .withWhere("transaction_status__c = 'pending__c'")
+            .appendWhere(QueryLogicalOperator.AND, "source_object__c = '${Custom.source_object}'")
+            .appendWhere(QueryLogicalOperator.AND, "target_integration_point__c = '${Custom.target_integration_point}'");
     if (!runImmediately) {
-      query.append("AND modified_date__v < '").append(reprocessBeforeDate).append("' ");
+      queryBuilder.appendWhere(QueryLogicalOperator.AND, "modified_date__v < '${Custom.reprocess_before_date}'");
+      // add the token only when its clause is present, else it is "not referenced"
+      tokenBuilder.withValue("Custom.reprocess_before_date", reprocessBeforeDate);
     }
+    Query query = queryBuilder.build();
+    TokenRequest tokenRequest = tokenBuilder.build();
   ...
 ```
 ##### Setting up the HTTP callout
@@ -224,6 +258,8 @@ Once the query is established the HTTP callout is defined to send the query to t
 
 ```java
   ...
+  logService.info("Unprocessed Callback query: {}", query.getQueryString());
+
   //This is a vault to vault Http Request to the source connection
   //The configured connection provides the full DNS name.
   //For the path, you only need to append the API endpoint after the DNS.
@@ -234,7 +270,9 @@ Once the query is established the HTTP callout is defined to send the query to t
           .withMethod(HttpMethod.POST)
           .withPath("/api/v24.2/query")
           .withHeader("Content-Type", "application/x-www-form-urlencoded")
-          .withBodyParam("q", query.toString())
+          .withBodyParam("q", query.getQueryString())
+          .withTokenRequest(tokenRequest)
+          .withResolveTokens(true)
           .build();
   
   //Send the request to the source vault via a callback. The response received back should be a JSON response.
@@ -314,16 +352,31 @@ The query is built against the `document` object on the source vault.  It grabs 
   ...
   String queryObject = "documents";
 
-  StringBuilder query = new StringBuilder();
-  query.append("SELECT id, global_id__sys, global_version_id__sys, latest_version__v,");
-  query.append(" version_id, lifecycle__v, status__v, type__v, name__v ");
+  // Supply the global IDs as an HTTP token instead of concatenating them into the body.
+  // NOTE: the HTTP List token type resolves to a bare comma list (not single-quoted), so it
+  // can't drive a VQL IN-list; the single-quoted IN-list is built once and passed as one
+  // String token, which the HTTP body resolves as-is.
+  QueryService queryService = ServiceLocator.locate(QueryService.class);
+  TokenService tokenService = ServiceLocator.locate(TokenService.class);
+  TokenRequest tokenRequest = tokenService.newTokenRequestBuilder()
+          .withValue("Custom.doc_global_ids", "'" + String.join("','", docGlobalIds) + "'")
+          .build();
+
+  // Build the callout body VQL with the QueryBuilder. getQueryString() leaves the
+  // ${Custom.x} token unresolved so the HTTP request's own token mechanism resolves it.
+  Query.Builder queryBuilder = queryService.newQueryBuilder()
+          .withSelect(VaultCollections.asList("id", "global_id__sys", "global_version_id__sys",
+                  "latest_version__v", "version_id", "lifecycle__v", "status__v", "type__v", "name__v"))
+          .withWhere("global_id__sys CONTAINS (${Custom.doc_global_ids})")
+          .withOrderBy(VaultCollections.asList("global_version_id__sys ASC"));
   if (includeVersions) {
-    query.append("FROM ALLVERSIONS ").append(queryObject).append(" ");
+    queryBuilder.withFrom("ALLVERSIONS " + queryObject);
   } else {
-    query.append("FROM ").append(queryObject).append(" ");
+    queryBuilder.withFrom(queryObject);
   }
-    query.append("WHERE global_id__sys CONTAINS ('" + String.join("','", docGlobalIds) + "')");
-    query.append("ORDER BY global_version_id__sys ASC");
+  Query query = queryBuilder.build();
+
+  logService.info("Unprocessed documents query: {}", query.getQueryString());
   ...
 ```
 
@@ -344,7 +397,9 @@ Once the query is established the HTTP callout is defined to send the query to t
           .withMethod(HttpMethod.POST)
           .withPath("/api/v24.2/query")
           .withHeader("Content-Type", "application/x-www-form-urlencoded")
-          .withBodyParam("q", query.toString())
+          .withBodyParam("q", query.getQueryString())
+          .withTokenRequest(tokenRequest)
+          .withResolveTokens(true)
           .build();
   
   //Send the request the source vault via a callback. The response received back should be a JSON response.
@@ -409,7 +464,7 @@ Additionally, renditions are suppressed using `documentVersion.suppressRendition
 
 > Note: If these rendition steps were omitted, renditions will instead be regenerated in the target vault, rather than being copied from the source vault.
 
-The documents are then saved to the target vault using the `documentService.createDocuments` method.
+The documents are then saved to the target vault using the `documentService.batchCreateDocuments` method.
 
 The `latestNewDocId` of the document created is then obtained, as this will be needed later on in order to create any subsequent document versions. 
 
@@ -451,12 +506,18 @@ Lastly, any attachments to the document are created using the `DocumentService.c
      }
 
      // Save the newly created document copy in the target vault
-     SaveDocumentVersionsResponse documents =
-       documentService.createDocuments(VaultCollections.asList(documentVersion));
-     List<PositionalDocumentVersionId> docversion = documents.getSuccesses();
-     newDocId = docversion.get(0).getDocumentVersionId();
-     docversion.stream().forEach(newdoc ->
-       logService.info("Document  Created is : " + newdoc.getDocumentVersionId()));
+     DocumentBatchCreateRequest createRequest = documentService.newDocumentBatchCreateRequestBuilder()
+       .withDocumentVersions(VaultCollections.asList(documentVersion))
+       .build();
+     List<String> newDocIds = VaultCollections.newList();
+     documentService.batchCreateDocuments(createRequest)
+       .onSuccesses(successes -> successes.stream().forEach(newdoc -> {
+         newDocIds.add(newdoc.getDocumentVersionId());
+         logService.info("Document  Created is : {}", newdoc.getDocumentVersionId());
+       }))
+       .rollbackOnErrors()
+       .execute();
+     newDocId = newDocIds.get(0);
 
        // Create viewable rendition (if required)
        //
@@ -518,7 +579,7 @@ When processing an existing document, if there is a new version that doesn't alr
 
 After each new version is created it should be added to an array, and they should all be created together using the `documentService.migrateDocumentVersions(newVersions)` method.
 
-> Note: If the [vSDKDocCopyDocumentAction](https://github.com/veeva/vsdk-spark-doc-copy-sample/blob/master/javasdk/src/main/java/com/veeva/vault/custom/actions/vSDKDocCopyDocumentAction.java) action is rerun in the source Vault after creating a new document version and subsequently approving it, this code will copy these new version to the target Vault. It doesn't however edit any of the previously copied version where the metadata might have changed. For example the previous **steady state** version of the document will have changed from **approved** to **superceded**. If this is required if will be necessary to delete and re-add the previous versions.
+> Note: If the [vSDKDocCopyDocumentAction](https://github.com/veeva/vsdk-spark-doc-copy-sample/blob/master/src/main/java/com/veeva/vault/custom/actions/vSDKDocCopyDocumentAction.java) action is rerun in the source Vault after creating a new document version and subsequently approving it, this code will copy these new version to the target Vault. It doesn't however edit any of the previously copied version where the metadata might have changed. For example the previous **steady state** version of the document will have changed from **approved** to **superceded**. If this is required if will be necessary to delete and re-add the previous versions.
 
 
 ```java
@@ -531,8 +592,8 @@ After each new version is created it should be added to an array, and they shoul
         if (!docVersionExists(globalVersionId)) {
 
           logService.info("Target document id =" );
-          logService.info("Document version to be created against docId " + latestNewDocId
-                          + " with version_link__sys=" + globalVersionId);
+          logService.info("Document version to be created against docId {} with version_link__sys={}",
+                          latestNewDocId, globalVersionId);
 
           // Create a new document version in the target, setting the metadata to match the
           // values from the source
@@ -614,9 +675,9 @@ The `HttpService` is used to update the values on the source side.
 
 ```java
   //The recordsUpdate list parameter contains the affected source Ids.
-  //The source Ids are used to build a batch of vsdk_bike_store__c updates for the source system.
+  //The source Ids are used to build a batch of object updates for the source system.
   //The Update Record API takes JSON data as the body of the HttpRequest, so we can
-  //build a Json request with the `JsonObjectBuilder` and `JsonArrayBuilder`
+  //  build a Json request with the `JsonObjectBuilder` and `JsonArrayBuilder`
   public static void setIntTransProcessedStatuses(List<String> recordsUpdateSourceRecordIds,
                                                   String connectionName, // i.e. vsdk_connection_to_warranties
                                                   String objectName, // i.e. vsdk_warranty__c
@@ -626,87 +687,87 @@ The `HttpService` is used to update the values on the source side.
     HttpService httpService = ServiceLocator.locate(HttpService.class);
     LogService logService = ServiceLocator.locate(LogService.class);
 
-    String processValue = "process_success__c";
-    if (!processSuccess) {
-      processValue = "process_failure__c";
-    }
+    if (!recordsUpdateSourceRecordIds.isEmpty()) {
 
-    // Get a list of Integration Transaction Record Ids, associated with the given
-    // composite key which consists of source_record_id, source_object, target_integration_point
-    // and processed_status of pending
-    List<String> recordUpdateIds = getIntTransIds(connectionName,
-                recordsUpdateSourceRecordIds,
-                objectName,
-                targetIntegrationPoint);
+      String processValue = "process_success__c";
+      if (!processSuccess) {
+        processValue = "process_failure__c";
+      }
 
-    FormHttpRequest.Builder requestBuilder = httpService.newHttpRequestBuilder()
-              .withConnectionName(connectionName);
+      // Get a list of Integration Transaction Record Ids, associated with the given
+      // composite key which consists of source_record_id, source_object, target_integration_point
+      // and processed_status of pending
+      List<String> recordUpdateIds = getIntTransIds(connectionName,
+                  recordsUpdateSourceRecordIds,
+                  objectName,
+                  targetIntegrationPoint);
 
-    JsonService jsonService = ServiceLocator.locate(JsonService.class);
-    JsonObjectBuilder jsonObjectBuilder = jsonService.newJsonObjectBuilder();
-    JsonArrayBuilder jsonArrayBuilder = jsonService.newJsonArrayBuilder();
+      FormHttpRequest.Builder requestBuilder = httpService.newHttpRequestBuilder()
+                .withConnectionName(connectionName);
 
-    //The Update Object Record API takes JSON data as input.
-    //The input format is an array of Json objects.
-    //Use the `JsonObjectBuilder` to build the individual Json Objects with the necessary updates.
-    //Then add the resulting `JsonObject` objects to the `JsonArrayBuilder`
-    for (String value : recordUpdateIds) {
+      JsonService jsonService = ServiceLocator.locate(JsonService.class);
+      JsonObjectBuilder jsonObjectBuilder = jsonService.newJsonObjectBuilder();
+      JsonArrayBuilder jsonArrayBuilder = jsonService.newJsonArrayBuilder();
 
-      JsonObject inputJsonObject = jsonObjectBuilder.setValue("id", value)
-                .setValue("transaction_status__c", processValue)
-                .build();
-      jsonArrayBuilder.add(inputJsonObject);
-    }
+      //The Update Object Record API takes JSON data as input.
+      //The input format is an array of Json objects.
+      //Use the `JsonObjectBuilder` to build the individual Json Objects with the necessary updates.
+      //Then add the resulting `JsonObject` objects to the `JsonArrayBuilder`
+      for (String value : recordUpdateIds) {
 
-    //Once all the Json objects are added to the `JsonArray`, use the `build` method to generate the array.
-    JsonArray inputJsonArray = jsonArrayBuilder.build();
+        JsonObject inputJsonObject = jsonObjectBuilder.setValue("id", value)
+                  .setValue("transaction_status__c", processValue)
+                  .build();
+        jsonArrayBuilder.add(inputJsonObject);
+      }
 
-    if (inputJsonArray.getSize() > 0) {
-      FormHttpRequest request = requestBuilder
-        .withMethod(HttpMethod.PUT)
-        .withPath("/api/v24.2/vobjects/integration_transaction__c")
-        .withHeader("Content-Type", "application/json")
-        .withBody(inputJsonArray)
-        .build();
+      //Once all the Json objects are added to the `JsonArray`, use the `build` method to generate the array.
+      JsonArray inputJsonArray = jsonArrayBuilder.build();
 
-      httpService.sendRequest(request, HttpResponseBodyValueType.JSONDATA)
-        .onSuccess(httpResponse -> {
+      if (inputJsonArray.getSize() > 0) {
+        FormHttpRequest request = requestBuilder
+          .withMethod(HttpMethod.PUT)
+          .withPath("/api/v24.2/vobjects/integration_transaction__c")
+          .withHeader("Content-Type", "application/json")
+          .withBody(inputJsonArray)
+          .build();
 
-          JsonData response = httpResponse.getResponseBody();
+        httpService.sendRequest(request, HttpResponseBodyValueType.JSONDATA)
+          .onSuccess(httpResponse -> {
 
-          if (response.isValidJson()) {
-            String responseStatus = response.getJsonObject().getValue("responseStatus", JsonValueType.STRING);
+            JsonData response = httpResponse.getResponseBody();
 
-            if (responseStatus.equals("SUCCESS")) {
-              JsonArray data = response.getJsonObject().getValue("data", JsonValueType.ARRAY);
+            if (response.isValidJson()) {
+              String responseStatus = response.getJsonObject().getValue("responseStatus", JsonValueType.STRING);
 
-              //Retrieve the results for each record that was updated.
-              //Each element of the returned `data` JsonArray is the results of a single updated record.
-              for (int i = 0; i <= data.getSize()-1;i++) {
-                JsonObject recordResponse = data.getValue(i, JsonValueType.OBJECT);
-                String recordStatus = recordResponse.getValue("responseStatus", JsonValueType.STRING);
+              if (responseStatus.equals("SUCCESS")) {
+                JsonArray data = response.getJsonObject().getValue("data", JsonValueType.ARRAY);
 
-                JsonObject recordData = recordResponse.getValue("data", JsonValueType.OBJECT);
-                String recordId = recordData.getValue("id", JsonValueType.STRING);
+                //Retrieve the results for each record that was updated.
+                //Each element of the returned `data` JsonArray is the results of a single updated record.
+                for (int i = 0; i < data.getSize(); i++) {
+                  JsonObject recordResponse = data.getValue(i, JsonValueType.OBJECT);
+                  String recordStatus = recordResponse.getValue("responseStatus", JsonValueType.STRING);
 
-                StringBuilder logMessage = new StringBuilder();
-                logMessage.append("HTTP Update Request ").append(recordStatus)
-                          .append(": ").append(recordId);
-                logService.info(logMessage.toString());
+                  JsonObject recordData = recordResponse.getValue("data", JsonValueType.OBJECT);
+                  String recordId = recordData.getValue("id", JsonValueType.STRING);
+
+                  logService.info("HTTP Update Request {}: {}", recordStatus, recordId);
+                }
+                data = null;
               }
-              data = null;
+              response = null;
+            } else {
+              logService.info("v2vHttpUpdate error: Received a non-JSON response.");
             }
-            response = null;
-          } else {
-            logService.info("v2vHttpUpdate error: Received a non-JSON response.");
-          }
-        }).onError(httpOperationError -> {
-          logService.info(httpOperationError.getMessage());
-          logService.info(httpOperationError.getHttpResponse().getResponseBody());
-        }).execute();
+          }).onError(httpOperationError -> {
+            logService.info(httpOperationError.getMessage());
+            logService.info(httpOperationError.getHttpResponse().getResponseBody());
+          }).execute();
 
-        request = null;
-        inputJsonArray = null;
+          request = null;
+          inputJsonArray = null;
+        }
       }
     }
 ```

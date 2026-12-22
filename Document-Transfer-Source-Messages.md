@@ -8,7 +8,7 @@ For full details on the interfaces and methods used, please review the [Javadocs
 
 ## Code Logic
 
-When the document action `Approve Document` is called for a new or existing document, the [vSDKDocCopyDocumentAction](https://github.com/veeva/vsdk-spark-doc-copy-sample/blob/master/javasdk/src/main/java/com/veeva/vault/custom/actions/vSDKDocCopyDocumentAction.java) action uses a Vault to Vault messaging queue. It parses through record action calls to create a `Message` object with details from the record. 
+When the document action `Approve Document` is called for a new or existing document, the [vSDKDocCopyDocumentAction](https://github.com/veeva/vsdk-spark-doc-copy-sample/blob/master/src/main/java/com/veeva/vault/custom/actions/vSDKDocCopyDocumentAction.java) action uses a Vault to Vault messaging queue. It parses through record action calls to create a `Message` object with details from the record. 
 
 It also adds the event `Vault Session Id` to the `Message` which can be used by the target vault to understand the content of where `Message` has come from. This `Message` is then added to an outbound vault queue via the `QueueService`.
 
@@ -37,12 +37,12 @@ public class vSDKDocCopyDocumentAction implements DocumentAction {
     List vaultIds = VaultCollections.newList();
     String event = "Send Doc for Copy";
     String integrationName = "Doc Copies";
-    String targetIntegrationPointAPIName = "receive_copy_document__c";
+    String targetIntegrationPointAPIName = "receive_document_copy__c";
     String queueName = "vsdk_doc_copy_out_queue__c";
     String object = "documents";
 
     if (vSDKSparkHelper.isIntegrationActive(integrationName)) {
-      logService.info("Integration '" + integrationName + "' is active.");
+      logService.info("Integration '{}' is active.", integrationName);
 
       for (DocumentVersion documentVersion : documentActionContext.getDocumentVersions()) {
 
@@ -129,34 +129,54 @@ A bulk save operation then persists the changed objects to the Integration Trans
         List<Record> intTransactionsToSave = VaultCollections.newList();
         List<PutMessageResult> messageResultList = response.getPutMessageResults();
         for (PutMessageResult messageResult : messageResultList) {
-            logService.info("Sent to Connection: " + messageResult.getConnectionName());
+            logService.info("Sent to Connection: {}", messageResult.getConnectionName());
 
             String connectionId = vSDKSparkHelper.getConnectionId(messageResult.getConnectionName());
-            logService.info("connectionId: " + connectionId);
-            logService.info("integrationPointAPIName: " + targetIntegrationPointAPIName);
+            logService.info("connectionId: {}", connectionId);
+            logService.info("integrationPointAPIName: {}", targetIntegrationPointAPIName);
 
             // Query to see if any intTransactions already exist in pending state
-            StringBuilder query = new StringBuilder();
-            query.append("SELECT source_key__c ");
-            query.append("FROM integration_transaction__c ");
-            query.append("WHERE source_key__c contains ('" + String.join("','", vaultIds)  + "') ");
-            query.append("AND source_object__c = '").append(objectName).append("' ");
-            query.append("AND connection__c = '").append(connectionId).append("' ");
-            query.append("AND target_integration_point__c = '").append(targetIntegrationPointAPIName).append("' ");
-            query.append("AND transaction_status__c = 'pending__c'");
+            TokenService tokenService = ServiceLocator.locate(TokenService.class);
+            TokenRequest tokenRequest = tokenService.newTokenRequestBuilder()
+                    .withValue("Custom.vault_ids", vaultIds)
+                    .withValue("Custom.source_object", objectName)
+                    .withValue("Custom.connection_id", connectionId)
+                    .withValue("Custom.target_integration_point", targetIntegrationPointAPIName)
+                    .build();
 
-            QueryResponse queryResponse = queryService.query(query.toString());
+            Query query = queryService
+                    .newQueryBuilder()
+                    .withSelect(VaultCollections.asList("source_key__c"))
+                    .withFrom("integration_transaction__c")
+                    .withWhere("source_key__c CONTAINS (${Custom.vault_ids}) ")
+                    .appendWhere(QueryLogicalOperator.AND, "source_object__c = ${Custom.source_object} ")
+                    .appendWhere(QueryLogicalOperator.AND, "connection__c = ${Custom.connection_id} ")
+                    .appendWhere(QueryLogicalOperator.AND, "target_integration_point__c = ${Custom.target_integration_point} ")
+                    .appendWhere(QueryLogicalOperator.AND, "transaction_status__c = 'pending__c' ")
+                    .build();
 
-            logService.info("Query existing pending integration transactions by ID: " + query);
+            QueryExecutionRequest queryExecutionRequest = queryService.newQueryExecutionRequestBuilder()
+                    .withQuery(query)
+                    .withTokenRequest(tokenRequest)
+                    .build();
+
+            QueryOperation<QueryExecutionResponse> queryOperation = queryService.query(queryExecutionRequest);
+
+            logService.info("Query existing pending integration transactions by ID: {}", query.getQueryString());
 
             // Any pending integration transactions records that already exist will be removed from the list
             // so they don't get recreated
-            queryResponse.streamResults().forEach(qr -> {
-                String source_key__c = qr.getValue("source_key__c", ValueType.STRING);
-                logService.info("Found existing pending record with Source Key: " + source_key__c);
-                vaultIds.remove(source_key__c);
-            });
-            queryResponse = null;
+            queryOperation.onSuccess(queryExecutionResponse -> {
+                        queryExecutionResponse.streamResults().forEach(queryExecutionResult -> {
+                            String source_key__c = queryExecutionResult.getValue("source_key__c", ValueType.STRING);
+                            logService.info("Found existing pending record with Source Key: {}", source_key__c);
+                            vaultIds.remove(source_key__c);
+                        });
+                    });
+                queryOperation.onError(queryOperationError -> {
+                    logService.error("Failed to query records: {}", queryOperationError.getMessage());
+                });
+                queryOperation.execute();
 
             for (Object vaultId : vaultIds) {
 
@@ -181,14 +201,17 @@ A bulk save operation then persists the changed objects to the Integration Trans
                 integrationTransaction.setValue("name__v", recordName.toString());
                 intTransactionsToSave.add(integrationTransaction);
             }
-            logService.info("Completed connection: " + messageResult.getConnectionName());
+            logService.info("Completed connection: {}", messageResult.getConnectionName());
         }
 
         // Save the Integration Transactions for the connection
         if (intTransactionsToSave.size() > 0) {
-            recordService.batchSaveRecords(intTransactionsToSave)
-                    .onErrors(batchOperationErrors -> {
+            RecordBatchSaveRequest recordBatchSaveRequest = recordService.newRecordBatchSaveRequestBuilder()
+                                    .withRecords(intTransactionsToSave)
+                                    .build();
 
+            recordService.batchSaveRecords(recordBatchSaveRequest)
+                    .onErrors(batchOperationErrors -> {
                         //Iterate over the caught errors.
                         //The BatchOperation.onErrors() returns a list of BatchOperationErrors.
                         //The list can then be traversed to retrieve a single BatchOperationError and
@@ -209,6 +232,9 @@ A bulk save operation then persists the changed objects to the Integration Trans
                         });
                     })
                     .execute();
+
+            logService.info("Created Integration Transaction for integration point : {}.", targetIntegrationPointAPIName);
+        }
 ```
 ## **Next Steps**
 

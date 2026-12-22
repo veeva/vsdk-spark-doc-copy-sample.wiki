@@ -89,7 +89,7 @@ The VPKs need to be deployed to your Vault prior to debugging these use cases.
 
 #### Download the project
 
-1. Clone or download the sample Maven project [vSDK Spark Doc Copy Sample](https://github.com/veeva/vsdk-spark-copy-doc-sample) from GitHub.
+1. Clone or download the sample Maven project [vSDK Spark Doc Copy Sample](https://github.com/veeva/vsdk-spark-doc-copy-sample) from GitHub.
 1. Run through the [Getting Started](https://developer.veevavault.com/sdk/#Getting_Started) guide to set up your deployment environment.
 
 #### **Source Vault**: Deploy the Required Components
@@ -156,7 +156,7 @@ Source Vault:
 
 ##### Code
 Source Vault:
-- Record Action: com.veeva.Vault.custom.actions.vSdkDocCopyDocumentAction.java
+- Document Action: com.veeva.vault.custom.actions.vSDKDocCopyDocumentAction.java
 
 Target Vault:
 - Message Processor:  com.veeva.vault.custom.processors.vSDKDocCopyMessageProcessor.java
