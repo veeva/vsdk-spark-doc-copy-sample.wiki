@@ -252,7 +252,7 @@ The callback to the source vault queries the `Integration Transaction` object to
     TokenRequest tokenRequest = tokenBuilder.build();
   ...
 ```
-##### Setting up the HTTP callout
+##### HTTP callout setup
 
 Once the query is established the HTTP callout is defined to send the query to the `\query` API endpoint.  The query result is put into the `List<String> unprocessedObjectsList` list and returned to the `vSDKDocCopyMessageProcessor.processCopyDocuments()` method which then calls the `vSDKDocCopy.process()` method to finalize and copy the document(s) from the source vault.
 
